@@ -3,9 +3,10 @@ import SwiftUI
 /// E3 纸色。Sage 免费可留；Warm Linen / Morning Air 属 Pro，未解锁时只能预览。
 struct PaperThemeSheet: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var pro = ProStore.shared
     @Environment(\.dismiss) private var dismiss
 
-    @State private var showsProNote = false
+    @State private var showsPaywall = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -30,10 +31,15 @@ struct PaperThemeSheet: View {
         .padding(.top, 12)
         .padding(.bottom, 22)
         .background(WGTheme.cardLight.ignoresSafeArea())
-        .alert("Pro paper themes", isPresented: $showsProNote) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Wishgrove Pro arrives with StoreKit in the next build. You can preview these papers now, but the choice isn't saved until Pro is on.")
+        .sheet(isPresented: $showsPaywall) {
+            PaywallSheet()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+        }
+        .onChange(of: pro.isEntitled) { entitled in
+            // 购买成功后，把正在预览的纸色直接留下，不用再点一次。
+            guard entitled, let preview = model.previewPaperTheme else { return }
+            model.keepPaperTheme(preview)
         }
     }
 
@@ -193,7 +199,7 @@ struct PaperThemeSheet: View {
 
     private var showsProFooter: Bool {
         guard let preview = model.previewPaperTheme else { return false }
-        return preview.requiresPro && !model.isProEntitled
+        return preview.requiresPro && !pro.isEntitled
     }
 
     private var proFooter: some View {
@@ -204,7 +210,7 @@ struct PaperThemeSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
-                showsProNote = true
+                showsPaywall = true
             } label: {
                 Text("Unlock with Pro")
             }

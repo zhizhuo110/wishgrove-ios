@@ -1,7 +1,7 @@
 import Foundation
 
-/// M1 的 Pro 权益占位。StoreKit 2 尚未接入，这里只提供一处可替换的判定来源：
-/// 接入内购后把 `isEntitled` 换成读取已验证的 `Transaction.currentEntitlements`。
+/// Pro 权益的唯一读取口。StoreKit 验证结果会缓存到本地，因此断网启动也记得“已购买”；
+/// 真实校验仍以 `ProStore` 里的 `Transaction.currentEntitlements` 为准，缓存只做离线兜底。
 enum ProEntitlement {
     static let defaultsKey = "wg.proEntitled"
 
@@ -9,10 +9,7 @@ enum ProEntitlement {
         UserDefaults.standard.bool(forKey: defaultsKey)
     }
 
-    #if DEBUG
-    /// 仅本地调试用：模拟已购买 Pro，方便在模拟器/真机核对 Pro 纸色。
-    static func setEntitled(_ value: Bool) {
+    static func setCached(_ value: Bool) {
         UserDefaults.standard.set(value, forKey: defaultsKey)
     }
-    #endif
 }
