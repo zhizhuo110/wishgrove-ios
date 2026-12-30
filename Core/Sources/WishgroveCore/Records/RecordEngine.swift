@@ -1,0 +1,203 @@
+import Foundation
+
+public enum RecordError: Error, Equatable {
+    case emptyWishText
+    case futureDateNotWritable
+    case backfillWindowExpired
+    case entryNotFound
+    case entryAlreadyDeleted
+    case backfilledEntriesDoNotGrantFruit
+}
+
+/// 所有计数、写入、补记、删除、果状态和时间轴事件的唯一领域入口。
+public enum RecordEngine {
+    // MARK: - Queries
+
+    public static func activeEntry(on logicalDate: String, in state: WishGroveState) -> WishEntry? {
+        state.entries.first { $0.logicalDate == logicalDate && $0.deletedAt == nil }
+    }
+
+    public static func recordedDayCount(year: Int, in state: WishGroveState) -> Int {
+        let dates = state.entries.compactMap { entry -> String? in
+            guard entry.recordYear == year,
+                  entry.deletedAt == nil,
+                  !entry.wishText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { return nil }
+            return entry.logicalDate
+        }
+        return Set(dates).count
+    }
+
+    public static func lifetimeRecordedDayCount(in state: WishGroveState) -> Int {
+        let years = Set(state.entries.filter { $0.deletedAt == nil }.map(\.recordYear))
+        return years.reduce(0) { $0 + recordedDayCount(year: $1, in: state) }
+    }
+
+    public static func currentYear(in state: WishGroveState, now: Date = Date(), calendar: Calendar = .current) -> Int {
+        WishDayCalendar.recordYear(for: now, calendar: calendar)
+    }
+
+    public static func currentStage(in state: WishGroveState, now: Date = Date(), calendar: Calendar = .current) -> TreeStage {
+        let year = currentYear(in: state, now: now, calendar: calendar)
+        return TreeStage.stage(forRecordedDayCount: recordedDayCount(year: year, in: state))
+    }
+
+    public static func activeEvents(for entryID: UUID, in state: WishGroveState) -> [TimelineEvent] {
+        state.events
+            .filter { $0.entryID == entryID && $0.deletedAt == nil }
+            .sorted { $0.occurredAt < $1.occurredAt }
+    }
+
+    // MARK: - Write / edit / backfill
+
+    /// 写入当天愿望，或补写最近 7 个逻辑日。同一天重复调用是编辑，不增加计数。
+    @discardableResult
+    public static func saveWish(
+        text rawText: String,
+        moodPrimary: String? = nil,
+        moodSecondary: String? = nil,
+        promptID: String? = nil,
+        logicalDate requestedDate: String? = nil,
+        now: Date = Date(),
+        calendar: Calendar = .current,
+        state: inout WishGroveState
+    ) throws -> WishEntry {
+        let text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw RecordError.emptyWishText }
+
+        let currentKey = WishDayCalendar.dayKey(for: now, calendar: calendar)
+        let targetKey = requestedDate ?? currentKey
+
+        if WishDayCalendar.isFutureLogicalDay(targetKey, now: now, calendar: calendar) {
+            throw RecordError.futureDateNotWritable
+        }
+
+        let isSameDay = targetKey == currentKey
+        let canBackfill = WishDayCalendar.canBackfill(dayKey: targetKey, now: now, calendar: calendar)
+        guard isSameDay || canBackfill else {
+            throw RecordError.backfillWindowExpired
+        }
+
+        let recordYear = year(fromDayKey: targetKey)
+        let source: WishSource = isSameDay ? (promptID == nil ? .manual : .randomPrompt) : .backfill
+
+        if let index = state.entries.firstIndex(where: {
+            $0.logicalDate == targetKey && $0.deletedAt == nil
+        }) {
+            var entry = state.entries[index]
+            entry.wishText = text
+            entry.moodPrimary = moodPrimary
+            entry.moodSecondary = moodSecondary
+            entry.promptID = promptID ?? entry.promptID
+            entry.updatedAt = now
+            state.entries[index] = entry
+            return entry
+        }
+
+        let entry = WishEntry(
+            logicalDate: targetKey,
+            recordYear: recordYear,
+            createdAt: now,
+            updatedAt: now,
+            wishText: text,
+            moodPrimary: moodPrimary,
+            moodSecondary: moodSecondary,
+            promptID: promptID,
+            source: source,
+            isBackfilled: !isSameDay,
+            backfilledAt: isSameDay ? nil : now,
+            fruitState: .none
+        )
+        state.entries.append(entry)
+        return entry
+    }
+
+    /// 显式删除会软删除愿望及其时间轴事件，并由查询/计数重新派生。
+    public static func deleteEntry(
+        id: UUID,
+        now: Date = Date(),
+        state: inout WishGroveState
+    ) throws {
+        guard let index = state.entries.firstIndex(where: { $0.id == id }) else {
+            throw RecordError.entryNotFound
+        }
+        guard state.entries[index].deletedAt == nil else {
+            throw RecordError.entryAlreadyDeleted
+        }
+
+        state.entries[index].deletedAt = now
+        state.entries[index].updatedAt = now
+
+        for eventIndex in state.events.indices where state.events[eventIndex].entryID == id {
+            if state.events[eventIndex].deletedAt == nil {
+                state.events[eventIndex].deletedAt = now
+                state.events[eventIndex].updatedAt = now
+            }
+        }
+    }
+
+    // MARK: - Fruit and timeline
+
+    /// 补记记录在 M1 不补发浅果/实心果，避免回溯制造当日奖励。
+    public static func setFruit(
+        _ fruit: FruitState,
+        entryID: UUID,
+        now: Date = Date(),
+        state: inout WishGroveState
+    ) throws {
+        guard let index = state.entries.firstIndex(where: { $0.id == entryID && $0.deletedAt == nil }) else {
+            throw RecordError.entryNotFound
+        }
+        guard !state.entries[index].isBackfilled else {
+            throw RecordError.backfilledEntriesDoNotGrantFruit
+        }
+
+        state.entries[index].fruitState = fruit
+        state.entries[index].fruitUpdatedAt = now
+        state.entries[index].updatedAt = now
+    }
+
+    @discardableResult
+    public static func addTimelineEvent(
+        type: TimelineEventType,
+        text: String? = nil,
+        occurredAt: Date = Date(),
+        entryID: UUID,
+        now: Date = Date(),
+        state: inout WishGroveState
+    ) throws -> TimelineEvent {
+        guard state.entries.contains(where: { $0.id == entryID && $0.deletedAt == nil }) else {
+            throw RecordError.entryNotFound
+        }
+
+        let event = TimelineEvent(
+            entryID: entryID,
+            type: type,
+            text: text,
+            occurredAt: occurredAt,
+            createdAt: now,
+            updatedAt: now
+        )
+        state.events.append(event)
+        return event
+    }
+
+    // MARK: - Year transition
+
+    public static func markYearTransitionPresented(
+        year: Int,
+        state: inout WishGroveState
+    ) {
+        if !state.presentedTransitionYears.contains(year) {
+            state.presentedTransitionYears.append(year)
+        }
+    }
+
+    public static func hasPresentedYearTransition(_ year: Int, in state: WishGroveState) -> Bool {
+        state.presentedTransitionYears.contains(year)
+    }
+
+    private static func year(fromDayKey key: String) -> Int {
+        Int(key.prefix(4)) ?? Calendar.current.component(.year, from: Date())
+    }
+}

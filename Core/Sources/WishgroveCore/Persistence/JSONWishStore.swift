@@ -1,0 +1,50 @@
+import Foundation
+
+/// 原子 JSON 本地存储。M1 先保证离线可用、可导出；iCloud/冲突两版在同步层接入。
+public final class JSONWishStore {
+    public let fileURL: URL
+
+    private let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }()
+
+    private let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+
+    public init(fileURL: URL? = nil) {
+        if let fileURL {
+            self.fileURL = fileURL
+        } else {
+            let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            let directory = base.appendingPathComponent("Wishgrove", isDirectory: true)
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            self.fileURL = directory.appendingPathComponent("wishgrove-state.json")
+        }
+    }
+
+    public func load(createdAt: Date = Date()) -> WishGroveState {
+        guard let data = try? Data(contentsOf: fileURL),
+              let state = try? decoder.decode(WishGroveState.self, from: data)
+        else {
+            return WishGroveState(createdAt: createdAt)
+        }
+        return state
+    }
+
+    public func save(_ state: WishGroveState) throws {
+        let directory = fileURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let data = try encoder.encode(state)
+        try data.write(to: fileURL, options: [.atomic])
+    }
+
+    public func exportData(from state: WishGroveState) throws -> Data {
+        try encoder.encode(state)
+    }
+}

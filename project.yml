@@ -1,0 +1,48 @@
+name: Wishgrove
+options:
+  bundleIdPrefix: com.zhizhuo
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  Wishgrove:
+    type: application
+    platform: iOS
+    sources:
+      - path: Wishgrove
+      - path: Core/Sources/WishgroveCore
+    settings:
+      base:
+        PRODUCT_NAME: Wishgrove
+        PRODUCT_BUNDLE_IDENTIFIER: com.zhizhuo.wishgrove
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+      configs:
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+
+schemes:
+  Wishgrove:
+    build:
+      targets:
+        Wishgrove: all
+    run:
+      config: Debug
+    archive:
+      config: Release

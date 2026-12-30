@@ -1,0 +1,123 @@
+name: ios-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wishgrove-ios-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          set -euo pipefail
+          BEST=""
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            sdkdir="$app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs"
+            if ls "$sdkdir"/iPhoneOS*.sdk >/dev/null 2>&1; then
+              BEST="$app"
+            fi
+          done
+          if [ -n "$BEST" ]; then
+            sudo xcode-select -s "$BEST/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version || true
+
+      - name: Run core tests
+        working-directory: Core
+        run: swift test
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Wishgrove.xcodeproj \
+            -scheme Wishgrove \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO \
+            ASSETCATALOG_COMPILER_APPICON_NAME= \
+            build 2>&1 | tee build.log
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name 'Wishgrove.app' -type d | head -1)"
+          if [ -z "$APP" ]; then
+            echo "::error::Wishgrove.app not found"
+            exit 1
+          fi
+          echo "App: $APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" || true
+
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP" Payload/Wishgrove.app
+          zip -qry Wishgrove-unsigned.ipa Payload
+          shasum -a 256 Wishgrove-unsigned.ipa > Wishgrove-unsigned.sha256
+          ls -lh Wishgrove-unsigned.ipa
+
+      - name: Upload IPA artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wishgrove-unsigned-${{ github.run_number }}
+          path: |
+            Wishgrove-unsigned.ipa
+            Wishgrove-unsigned.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish latest unsigned IPA
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-latest
+          name: Latest unsigned IPA
+          body: |
+            Build #${{ github.run_number }}
+
+            Unsigned IPA for Sideloadly / AltStore / personal signing.
+          files: |
+            Wishgrove-unsigned.ipa
+            Wishgrove-unsigned.sha256
+          make_latest: true
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.run_number }}
+          path: build.log
+          if-no-files-found: warn
+          retention-days: 7
