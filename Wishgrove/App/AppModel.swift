@@ -4,9 +4,10 @@ import SwiftUI
 @MainActor
 final class AppModel: ObservableObject {
     @Published var state: WishGroveState
+    @Published var saveErrorMessage: String?
 
     private let store = JSONWishStore()
-    private let calendar = Calendar.current
+    let calendar = Calendar.current
 
     init() {
         _state = Published(initialValue: store.load())
@@ -36,30 +37,53 @@ final class AppModel: ObservableObject {
         WishDayCalendar.dayKey(for: Date(), calendar: calendar)
     }
 
+    var todayDate: Date {
+        WishDayCalendar.noonDate(from: todayKey, calendar: calendar) ?? Date()
+    }
+
     var todayEntry: WishEntry? {
         RecordEngine.activeEntry(on: todayKey, in: state)
     }
 
-    func saveTodayWish(_ text: String) {
+    @discardableResult
+    func saveTodayWish(_ text: String) -> Bool {
+        let existing = todayEntry
         do {
             _ = try RecordEngine.saveWish(
                 text: text,
+                moodPrimary: existing?.moodPrimary,
+                moodSecondary: existing?.moodSecondary,
+                promptID: existing?.promptID,
                 now: Date(),
                 calendar: calendar,
                 state: &state
             )
-            persist()
+            try store.save(state)
+            saveErrorMessage = nil
+            return true
         } catch {
-            // M1.1 会把错误接到温和的内联提示；核心规则不允许空愿望或越窗写入。
+            saveErrorMessage = Self.userFacingMessage(for: error)
             print("Wishgrove save failed: \(error)")
+            return false
         }
     }
 
-    private func persist() {
-        do {
-            try store.save(state)
-        } catch {
-            print("Wishgrove persist failed: \(error)")
+    private static func userFacingMessage(for error: Error) -> String {
+        guard let recordError = error as? RecordError else {
+            return "Couldn't save on this device. Please try again."
+        }
+
+        switch recordError {
+        case .emptyWishText:
+            return "Write a few words before hanging this leaf."
+        case .futureDateNotWritable:
+            return "You can't write a future day yet."
+        case .backfillWindowExpired:
+            return "That day is outside the 7-day backfill window."
+        case .entryNotFound, .entryAlreadyDeleted:
+            return "This entry is no longer available."
+        case .backfilledEntriesDoNotGrantFruit:
+            return "Backfilled days count as leaves, but don't grant fruit."
         }
     }
 }

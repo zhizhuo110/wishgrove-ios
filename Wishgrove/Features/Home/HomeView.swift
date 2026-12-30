@@ -2,39 +2,59 @@ import SwiftUI
 
 struct HomeView: View {
     @StateObject private var model = AppModel()
-    @State private var draft = ""
+    @State private var isEditorPresented = false
 
     var body: some View {
         ZStack {
             WGTheme.paperLight.ignoresSafeArea()
 
-            VStack(spacing: 24) {
+            VStack(spacing: 0) {
                 header
-                Spacer(minLength: 0)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 10)
+
+                Spacer(minLength: 8)
+
                 treeImage
-                Spacer(minLength: 0)
-                writingCard
+
+                Spacer(minLength: 8)
+
+                bottomArea
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 24)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 28)
         }
-        .onAppear {
-            draft = model.todayEntry?.wishText ?? ""
+        .sheet(isPresented: $isEditorPresented) {
+            WishEditorSheet(model: model)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.hidden)
         }
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("\(model.recordedDays) days")
-                .font(WGTheme.title(24))
-                .foregroundStyle(WGTheme.inkLight)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Wishgrove")
+                    .font(WGTheme.title(17))
+                    .foregroundStyle(WGTheme.inkLight)
+
+                Text("\(model.recordedDays) days")
+                    .font(WGTheme.body(12))
+                    .foregroundStyle(WGTheme.secondaryInkLight)
+            }
 
             Spacer()
 
             Text(String(model.currentYear))
-                .font(WGTheme.body(14))
-                .foregroundStyle(WGTheme.secondaryInkLight)
+                .font(WGTheme.body(12))
+                .foregroundStyle(WGTheme.inkLight)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(WGTheme.cardLight.opacity(0.72))
+                .clipShape(Capsule())
+                .overlay(
+                    Capsule().stroke(WGTheme.inkLight, lineWidth: 2)
+                )
         }
     }
 
@@ -42,40 +62,46 @@ struct HomeView: View {
         Image("\(model.species.rawValue)-\(model.stage.rawValue)")
             .resizable()
             .scaledToFit()
-            .frame(maxHeight: 360)
+            .frame(maxWidth: .infinity)
+            .frame(maxHeight: 390)
+            .padding(.horizontal, 34)
             .accessibilityLabel("Your \(model.species.displayName) tree at stage \(model.stage.rawValue)")
     }
 
-    private var writingCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TextField("What do you wish for?", text: $draft, axis: .vertical)
-                .lineLimit(2...5)
-                .font(WGTheme.body(15))
-                .foregroundStyle(WGTheme.inkLight)
-                .padding(16)
-                .background(WGTheme.cardLight)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(WGTheme.inkLight, lineWidth: 1.7)
-                )
-
+    private var bottomArea: some View {
+        VStack(spacing: 9) {
             Button {
-                model.saveTodayWish(draft)
+                isEditorPresented = true
             } label: {
-                Text(model.todayEntry == nil ? "Make a wish" : "Save changes")
-                    .font(WGTheme.body(15))
-                    .foregroundStyle(WGTheme.inkLight)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(WGTheme.secondaryPaperLight)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(WGTheme.inkLight, lineWidth: 2)
-                    )
+                Text(model.todayEntry == nil ? "Write today's leaf" : "Edit today's leaf")
             }
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
+            .buttonStyle(WGPrimaryButtonStyle())
+
+            Text(model.todayEntry == nil
+                 ? "No leaf yet. Write the first one."
+                 : "Today's leaf is saved on this device.")
+                .font(WGTheme.body(12))
+                .foregroundStyle(WGTheme.secondaryInkLight)
+                .multilineTextAlignment(.center)
         }
+    }
+}
+
+struct WGPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(WGTheme.inkLight)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(WGTheme.cardLight)
+            .clipShape(Capsule())
+            .overlay(
+                Capsule().stroke(WGTheme.inkLight, lineWidth: 2.5)
+            )
+            .shadow(color: WGTheme.inkLight.opacity(0.28), radius: 0, x: 0, y: 3)
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .offset(y: configuration.isPressed ? 2 : 0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
