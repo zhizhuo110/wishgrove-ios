@@ -121,3 +121,46 @@ jobs:
           path: build.log
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Publish IPA and status to ci-dist branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PUBLISH_DIR="$(mktemp -d)"
+          {
+            echo "# Wishgrove build #${{ github.run_number }}"
+            echo
+            echo "Result: ${{ job.status }}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo
+            echo "## Xcode"
+            xcodebuild -version 2>/dev/null || true
+            echo
+            echo "## Build conclusion"
+            grep -aE "BUILD SUCCEEDED|BUILD FAILED" build.log | tail -1 || echo "No Xcode build conclusion"
+            echo
+            echo "## Errors"
+            echo '```'
+            grep -aE "error:|failed|Failures:" build.log | sed -E 's|^/Users/runner/work/[^ ]*/||' | sort -u | head -80 || true
+            echo '```'
+          } > "$PUBLISH_DIR/latest-build.txt"
+
+          if [ -f Wishgrove-unsigned.ipa ]; then
+            cp Wishgrove-unsigned.ipa "$PUBLISH_DIR/"
+            cp Wishgrove-unsigned.sha256 "$PUBLISH_DIR/" 2>/dev/null || true
+          fi
+          if [ -f build.log ]; then
+            cp build.log "$PUBLISH_DIR/build.log"
+          fi
+
+          cd "$PUBLISH_DIR"
+          git init -q
+          git checkout -q -b ci-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "ci: build #${{ github.run_number }}" || true
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin HEAD:refs/heads/ci-dist
