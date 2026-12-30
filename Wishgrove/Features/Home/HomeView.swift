@@ -3,10 +3,11 @@ import SwiftUI
 struct HomeView: View {
     @StateObject private var model = AppModel()
     @State private var isEditorPresented = false
+    @State private var isPaperPresented = false
 
     var body: some View {
         ZStack {
-            WGTheme.paperLight.ignoresSafeArea()
+            WGTheme.paper(for: model.displayedPaperTheme).ignoresSafeArea()
 
             VStack(spacing: 0) {
                 header
@@ -29,6 +30,13 @@ struct HomeView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.hidden)
         }
+        .sheet(isPresented: $isPaperPresented, onDismiss: {
+            model.clearPaperPreview()
+        }) {
+            PaperThemeSheet(model: model)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+        }
     }
 
     private var header: some View {
@@ -44,6 +52,23 @@ struct HomeView: View {
             }
 
             Spacer()
+
+            Button {
+                isPaperPresented = true
+            } label: {
+                Image(systemName: "paintpalette")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(WGTheme.inkLight)
+                    .frame(width: 30, height: 30)
+                    .background(WGTheme.cardLight.opacity(0.72))
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle().stroke(WGTheme.inkLight, lineWidth: 2)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Paper")
+            .padding(.trailing, 8)
 
             Text(String(model.currentYear))
                 .font(WGTheme.body(12))

@@ -10,6 +10,9 @@ public struct WishGroveState: Codable, Equatable, Sendable {
     public var events: [TimelineEvent]
     public var presentedTransitionYears: [Int]
 
+    /// 纸色偏好。旧文档没有这个键时解码为 nil，读出来即默认 Sage。
+    public var paperThemeID: String?
+
     public init(
         schemaVersion: Int = 1,
         createdAt: Date,
@@ -17,7 +20,8 @@ public struct WishGroveState: Codable, Equatable, Sendable {
         selectedSpeciesID: String? = Species.oak.rawValue,
         entries: [WishEntry] = [],
         events: [TimelineEvent] = [],
-        presentedTransitionYears: [Int] = []
+        presentedTransitionYears: [Int] = [],
+        paperThemeID: String? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.createdAt = createdAt
@@ -26,5 +30,10 @@ public struct WishGroveState: Codable, Equatable, Sendable {
         self.entries = entries
         self.events = events
         self.presentedTransitionYears = presentedTransitionYears
+        self.paperThemeID = paperThemeID
+    }
+
+    public var paperTheme: PaperTheme {
+        PaperTheme(storedID: paperThemeID)
     }
 }

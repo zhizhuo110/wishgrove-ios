@@ -50,4 +50,16 @@ try store.save(state)
 let loaded = store.load(createdAt: now)
 assert(loaded.entries.count == state.entries.count)
 
+// 纸色：旧文档回落 Sage、选择可落盘、且不动记录
+assert(PaperTheme(storedID: nil) == .sage)
+assert(PaperTheme(storedID: "navy") == .sage)
+assert(PaperTheme(storedID: "warmLinen") == .warmLinen)
+assert(!PaperTheme.sage.requiresPro && PaperTheme.morningAir.requiresPro)
+let recordedBeforePaperChange = loaded.entries
+state.paperThemeID = PaperTheme.warmLinen.rawValue
+try store.save(state)
+let reloaded = store.load(createdAt: now)
+assert(reloaded.paperTheme == .warmLinen)
+assert(reloaded.entries == recordedBeforePaperChange)
+
 print("Wishgrove runtime smoke passed.")

@@ -9,10 +9,19 @@ enum WGTheme {
     static let secondaryInkLight = Color(red: 0x4C / 255, green: 0x4F / 255, blue: 0x52 / 255)
     static let gold = Color(red: 0xC9 / 255, green: 0xA2 / 255, blue: 0x27 / 255)
 
-    // Pro paper themes. M1 only exposes the default Sage canvas; these tokens
-    // keep the approved alternatives ready for the paper-theme paywall UI.
+    // Pro paper themes. M1 exposes the default Sage canvas plus previews of the
+    // two approved alternatives; the paywall decides whether they can be kept.
     static let warmLinenLight = Color(red: 0xF4 / 255, green: 0xEE / 255, blue: 0xE4 / 255)
     static let morningAirLight = Color(red: 0xE6 / 255, green: 0xF2 / 255, blue: 0xF7 / 255)
+
+    /// 纸色只决定屏底，卡片与墨色在所有纸色上保持一致。
+    static func paper(for theme: PaperTheme) -> Color {
+        switch theme {
+        case .sage: return paperLight
+        case .warmLinen: return warmLinenLight
+        case .morningAir: return morningAirLight
+        }
+    }
 
     // MARK: - Dark
     static let paperDark = Color(red: 0x1B / 255, green: 0x24 / 255, blue: 0x30 / 255)

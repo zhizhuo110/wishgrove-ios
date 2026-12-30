@@ -5,6 +5,10 @@ import SwiftUI
 final class AppModel: ObservableObject {
     @Published var state: WishGroveState
     @Published var saveErrorMessage: String?
+    @Published var paperErrorMessage: String?
+
+    /// 仅本次查看用的纸色预览；不会写入文档，退出纸色页即丢弃。
+    @Published var previewPaperTheme: PaperTheme?
 
     private let store = JSONWishStore()
     let calendar = Calendar.current
@@ -43,6 +47,57 @@ final class AppModel: ObservableObject {
 
     var todayEntry: WishEntry? {
         RecordEngine.activeEntry(on: todayKey, in: state)
+    }
+
+    // MARK: - Paper theme
+
+    var paperTheme: PaperTheme {
+        state.paperTheme
+    }
+
+    /// 屏幕上实际绘制的纸色：预览优先，其次用户已保存的选择。
+    var displayedPaperTheme: PaperTheme {
+        previewPaperTheme ?? state.paperTheme
+    }
+
+    var isProEntitled: Bool {
+        ProEntitlement.isEntitled
+    }
+
+    func canKeep(_ theme: PaperTheme) -> Bool {
+        !theme.requiresPro || isProEntitled
+    }
+
+    /// 保存纸色。Pro 纸色在未解锁时直接拒绝，不落盘，只允许预览。
+    @discardableResult
+    func keepPaperTheme(_ theme: PaperTheme) -> Bool {
+        guard canKeep(theme) else {
+            paperErrorMessage = "\(theme.displayName) is a Pro paper theme."
+            return false
+        }
+
+        let previousID = state.paperThemeID
+        state.paperThemeID = theme.rawValue
+        do {
+            try store.save(state)
+            previewPaperTheme = nil
+            paperErrorMessage = nil
+            return true
+        } catch {
+            state.paperThemeID = previousID
+            paperErrorMessage = "Couldn't save the paper on this device. Please try again."
+            print("Wishgrove paper save failed: \(error)")
+            return false
+        }
+    }
+
+    func startPaperPreview(_ theme: PaperTheme) {
+        previewPaperTheme = theme
+        paperErrorMessage = nil
+    }
+
+    func clearPaperPreview() {
+        previewPaperTheme = nil
     }
 
     @discardableResult
