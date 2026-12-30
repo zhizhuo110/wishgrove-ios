@@ -62,4 +62,10 @@ let reloaded = store.load(createdAt: now)
 assert(reloaded.paperTheme == .warmLinen)
 assert(reloaded.entries == recordedBeforePaperChange)
 
+// 模拟杀进程后重开：换一个新 Store 实例读同一个文件
+let relaunched = JSONWishStore(fileURL: store.fileURL).load(createdAt: now)
+assert(relaunched.entries.count == state.entries.count)
+assert(relaunched.paperTheme == .warmLinen)
+assert(!relaunched.entries.isEmpty)
+
 print("Wishgrove runtime smoke passed.")

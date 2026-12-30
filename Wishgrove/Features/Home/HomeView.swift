@@ -4,9 +4,11 @@ struct HomeView: View {
     @StateObject private var model = AppModel()
     @State private var isEditorPresented = false
     @State private var isPaperPresented = false
+    @State private var isSettingsOpen = false
+    @State private var isPaywallPresented = false
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .leading) {
             WGTheme.paper(for: model.displayedPaperTheme).ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -24,7 +26,24 @@ struct HomeView: View {
                     .padding(.horizontal, 26)
                     .padding(.bottom, 24)
             }
+
+            if isSettingsOpen {
+                Color.black.opacity(0.16)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .onTapGesture { closeSettings() }
+
+                SettingsDrawer(
+                    model: model,
+                    onClose: { closeSettings() },
+                    onOpenPaper: { openPaperFromSettings() },
+                    onOpenPro: { openProFromSettings() }
+                )
+                .ignoresSafeArea(edges: .bottom)
+                .transition(.move(edge: .leading))
+            }
         }
+        .animation(.easeOut(duration: 0.22), value: isSettingsOpen)
         .sheet(isPresented: $isEditorPresented) {
             WishEditorSheet(model: model)
                 .presentationDetents([.medium, .large])
@@ -37,10 +56,31 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
         }
+        .sheet(isPresented: $isPaywallPresented) {
+            PaywallSheet()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+        }
     }
 
     private var header: some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .top, spacing: 10) {
+            Button {
+                isSettingsOpen = true
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(WGTheme.inkLight)
+                    .frame(width: 30, height: 30)
+                    .background(WGTheme.cardLight.opacity(0.72))
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle().stroke(WGTheme.inkLight, lineWidth: 2)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+
             VStack(alignment: .leading, spacing: 3) {
                 Text("Wishgrove")
                     .font(WGTheme.title(17))
@@ -53,23 +93,6 @@ struct HomeView: View {
 
             Spacer()
 
-            Button {
-                isPaperPresented = true
-            } label: {
-                Image(systemName: "paintpalette")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(WGTheme.inkLight)
-                    .frame(width: 30, height: 30)
-                    .background(WGTheme.cardLight.opacity(0.72))
-                    .clipShape(Circle())
-                    .overlay(
-                        Circle().stroke(WGTheme.inkLight, lineWidth: 2)
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Paper")
-            .padding(.trailing, 8)
-
             Text(String(model.currentYear))
                 .font(WGTheme.body(12))
                 .foregroundStyle(WGTheme.inkLight)
@@ -80,6 +103,24 @@ struct HomeView: View {
                 .overlay(
                     Capsule().stroke(WGTheme.inkLight, lineWidth: 2)
                 )
+        }
+    }
+
+    private func closeSettings() {
+        isSettingsOpen = false
+    }
+
+    private func openPaperFromSettings() {
+        isSettingsOpen = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            isPaperPresented = true
+        }
+    }
+
+    private func openProFromSettings() {
+        isSettingsOpen = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            isPaywallPresented = true
         }
     }
 
