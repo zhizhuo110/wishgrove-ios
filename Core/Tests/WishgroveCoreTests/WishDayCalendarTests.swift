@@ -7,7 +7,7 @@ final class WishDayCalendarTests: XCTestCase {
     override func setUp() {
         super.setUp()
         calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
     }
 
     func testBoundaryAt4AM() {

@@ -9,7 +9,7 @@ final class RecordEngineTests: XCTestCase {
     override func setUp() {
         super.setUp()
         calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
         now = makeDate(2026, 12, 30, 10, 0)
         state = WishGroveState(createdAt: now)
     }

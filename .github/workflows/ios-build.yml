@@ -40,7 +40,9 @@ jobs:
 
       - name: Run core tests
         working-directory: Core
-        run: swift test
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee ../core-test.log
 
       - name: Install XcodeGen
         env:
@@ -118,7 +120,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.run_number }}
-          path: build.log
+          path: |
+            build.log
+            core-test.log
           if-no-files-found: warn
           retention-days: 7
 
@@ -143,7 +147,12 @@ jobs:
             echo
             echo "## Errors"
             echo '```'
-            grep -aE "error:|failed|Failures:" build.log | sed -E 's|^/Users/runner/work/[^ ]*/||' | sort -u | head -80 || true
+            for log in core-test.log build.log; do
+              if [ -f "$log" ]; then
+                echo "### $log"
+                grep -aE "error:|failed|Failures:|XCTAssert" "$log" | sed -E 's|^/Users/runner/work/[^ ]*/||' | sort -u | head -120 || true
+              fi
+            done
             echo '```'
           } > "$PUBLISH_DIR/latest-build.txt"
 
@@ -153,6 +162,9 @@ jobs:
           fi
           if [ -f build.log ]; then
             cp build.log "$PUBLISH_DIR/build.log"
+          fi
+          if [ -f core-test.log ]; then
+            cp core-test.log "$PUBLISH_DIR/core-test.log"
           fi
 
           cd "$PUBLISH_DIR"
