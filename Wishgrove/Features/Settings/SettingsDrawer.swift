@@ -8,6 +8,7 @@ struct SettingsDrawer: View {
 
     var onClose: () -> Void
     var onOpenPaper: () -> Void
+    var onOpenSpecies: () -> Void
     var onOpenPro: () -> Void
 
     var body: some View {
@@ -27,7 +28,11 @@ struct SettingsDrawer: View {
                             value: pro.isEntitled ? "Active" : "Free",
                             action: onOpenPro
                         )
-                        soonRow("Species", value: model.species.displayName)
+                        linkRow(
+                            title: "Species",
+                            value: model.species.displayName,
+                            action: onOpenSpecies
+                        )
                     }
 
                     group(title: "Data") {

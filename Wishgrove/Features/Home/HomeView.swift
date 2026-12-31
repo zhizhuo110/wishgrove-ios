@@ -4,6 +4,7 @@ struct HomeView: View {
     @StateObject private var model = AppModel()
     @State private var isEditorPresented = false
     @State private var isPaperPresented = false
+    @State private var isSpeciesPresented = false
     @State private var isSettingsOpen = false
     @State private var isPaywallPresented = false
 
@@ -37,6 +38,7 @@ struct HomeView: View {
                     model: model,
                     onClose: { closeSettings() },
                     onOpenPaper: { openPaperFromSettings() },
+                    onOpenSpecies: { openSpeciesFromSettings() },
                     onOpenPro: { openProFromSettings() }
                 )
                 .ignoresSafeArea(edges: .bottom)
@@ -53,6 +55,11 @@ struct HomeView: View {
             model.clearPaperPreview()
         }) {
             PaperThemeSheet(model: model)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+        }
+        .sheet(isPresented: $isSpeciesPresented) {
+            SpeciesSheet(model: model)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
         }
@@ -114,6 +121,13 @@ struct HomeView: View {
         isSettingsOpen = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             isPaperPresented = true
+        }
+    }
+
+    private func openSpeciesFromSettings() {
+        isSettingsOpen = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            isSpeciesPresented = true
         }
     }
 

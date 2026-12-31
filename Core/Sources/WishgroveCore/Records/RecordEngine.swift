@@ -7,6 +7,7 @@ public enum RecordError: Error, Equatable {
     case entryNotFound
     case entryAlreadyDeleted
     case backfilledEntriesDoNotGrantFruit
+    case speciesLocked
 }
 
 /// 所有计数、写入、补记、删除、果状态和时间轴事件的唯一领域入口。
@@ -180,6 +181,29 @@ public enum RecordEngine {
         )
         state.events.append(event)
         return event
+    }
+
+    // MARK: - Species
+
+    /// 换树种只改形态，不改阶段、叶片、果实与历史。
+    /// 校验读终身累计记录日；当前已选中的树种始终可选，避免删记录后把用户锁在自己选过的树外面。
+    public static func selectSpecies(
+        _ species: Species,
+        in state: inout WishGroveState
+    ) throws {
+        guard species == state.species
+            || species.isUnlocked(lifetimeRecordedDays: lifetimeRecordedDayCount(in: state))
+        else {
+            throw RecordError.speciesLocked
+        }
+
+        state.selectedSpeciesID = species.rawValue
+    }
+
+    /// 当前累计记录日下已解锁的树种，按解锁门槛从低到高排列。
+    public static func unlockedSpecies(in state: WishGroveState) -> [Species] {
+        let days = lifetimeRecordedDayCount(in: state)
+        return Species.allCases.filter { $0.isUnlocked(lifetimeRecordedDays: days) }
     }
 
     // MARK: - Year transition

@@ -6,6 +6,7 @@ final class AppModel: ObservableObject {
     @Published var state: WishGroveState
     @Published var saveErrorMessage: String?
     @Published var paperErrorMessage: String?
+    @Published var speciesErrorMessage: String?
 
     /// 仅本次查看用的纸色预览；不会写入文档，退出纸色页即丢弃。
     @Published var previewPaperTheme: PaperTheme?
@@ -34,7 +35,15 @@ final class AppModel: ObservableObject {
     }
 
     var species: Species {
-        Species(rawValue: state.selectedSpeciesID ?? Species.oak.rawValue) ?? .oak
+        state.species
+    }
+
+    var unlockedSpecies: [Species] {
+        RecordEngine.unlockedSpecies(in: state)
+    }
+
+    func isSpeciesUnlocked(_ species: Species) -> Bool {
+        species == self.species || species.isUnlocked(lifetimeRecordedDays: lifetimeDays)
     }
 
     var todayKey: String {
@@ -100,6 +109,30 @@ final class AppModel: ObservableObject {
         previewPaperTheme = nil
     }
 
+    // MARK: - Species
+
+    /// 换树种只改形态；未解锁的树种直接拒绝并给出所需天数，不落盘。
+    @discardableResult
+    func selectSpecies(_ species: Species) -> Bool {
+        guard isSpeciesUnlocked(species) else {
+            speciesErrorMessage = "Unlocks at \(species.requiredLifetimeDays) recorded days."
+            return false
+        }
+
+        let previousID = state.selectedSpeciesID
+        do {
+            try RecordEngine.selectSpecies(species, in: &state)
+            try store.save(state)
+            speciesErrorMessage = nil
+            return true
+        } catch {
+            state.selectedSpeciesID = previousID
+            speciesErrorMessage = "Couldn't change the tree on this device. Please try again."
+            print("Wishgrove species save failed: \(error)")
+            return false
+        }
+    }
+
     @discardableResult
     func saveTodayWish(_ text: String) -> Bool {
         let existing = todayEntry
@@ -139,6 +172,8 @@ final class AppModel: ObservableObject {
             return "This entry is no longer available."
         case .backfilledEntriesDoNotGrantFruit:
             return "Backfilled days count as leaves, but don't grant fruit."
+        case .speciesLocked:
+            return "That tree isn't unlocked yet."
         }
     }
 }

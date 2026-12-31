@@ -36,4 +36,12 @@ public struct WishGroveState: Codable, Equatable, Sendable {
     public var paperTheme: PaperTheme {
         PaperTheme(storedID: paperThemeID)
     }
+
+    /// 已选树种。旧文档缺键或写了未知值时一律回落 Oak。
+    public var species: Species {
+        guard let selectedSpeciesID, let parsed = Species(rawValue: selectedSpeciesID) else {
+            return .oak
+        }
+        return parsed
+    }
 }

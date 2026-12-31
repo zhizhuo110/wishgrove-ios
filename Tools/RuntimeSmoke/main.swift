@@ -68,4 +68,30 @@ assert(relaunched.entries.count == state.entries.count)
 assert(relaunched.paperTheme == .warmLinen)
 assert(!relaunched.entries.isEmpty)
 
+// 树种：门槛解锁、换树不动记录、已选树种不会因删记录被锁在外面
+var speciesState = WishGroveState(createdAt: now)
+var cursor = makeDate(2026, 1, 1, 10, 0)
+for index in 0..<95 {
+    let key = WishDayCalendar.dayKey(for: cursor, calendar: calendar)
+    speciesState.entries.append(
+        WishEntry(
+            logicalDate: key,
+            recordYear: Int(key.prefix(4)) ?? 2026,
+            createdAt: cursor,
+            updatedAt: cursor,
+            wishText: "Day \(index + 1)",
+            fruitState: .none
+        )
+    )
+    cursor = calendar.date(byAdding: .day, value: 1, to: cursor)!
+}
+assert(RecordEngine.unlockedSpecies(in: speciesState) == [.oak, .cherry, .pine])
+assert((try? RecordEngine.selectSpecies(.olive, in: &speciesState)) == nil)
+assert((try? RecordEngine.selectSpecies(.pine, in: &speciesState)) != nil)
+assert(speciesState.species == .pine)
+assert(RecordEngine.recordedDayCount(year: 2026, in: speciesState) == 95)
+assert(RecordEngine.currentStage(in: speciesState) == .t3)
+speciesState.selectedSpeciesID = "baobab"
+assert(speciesState.species == .oak)
+
 print("Wishgrove runtime smoke passed.")
