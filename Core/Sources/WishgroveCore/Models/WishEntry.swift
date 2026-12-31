@@ -74,3 +74,35 @@ public struct WishEntry: Identifiable, Codable, Equatable, Sendable {
         self.slotChanges = slotChanges
     }
 }
+
+// 旧文档没有 slotIndex / slotChanges 两个键，解码必须容忍缺失，否则升级后读不出存档。
+extension WishEntry {
+    private enum LegacyKeys: String, CodingKey {
+        case id, logicalDate, recordYear, createdAt, updatedAt, wishText
+        case moodPrimary, moodSecondary, promptID, source, isBackfilled, backfilledAt
+        case fruitState, fruitUpdatedAt, deletedAt, slotIndex, slotChanges
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: LegacyKeys.self)
+        self.init(
+            id: try c.decode(UUID.self, forKey: .id),
+            logicalDate: try c.decode(String.self, forKey: .logicalDate),
+            recordYear: try c.decode(Int.self, forKey: .recordYear),
+            createdAt: try c.decode(Date.self, forKey: .createdAt),
+            updatedAt: try c.decode(Date.self, forKey: .updatedAt),
+            wishText: try c.decode(String.self, forKey: .wishText),
+            moodPrimary: try c.decodeIfPresent(String.self, forKey: .moodPrimary),
+            moodSecondary: try c.decodeIfPresent(String.self, forKey: .moodSecondary),
+            promptID: try c.decodeIfPresent(String.self, forKey: .promptID),
+            source: try c.decode(WishSource.self, forKey: .source),
+            isBackfilled: try c.decode(Bool.self, forKey: .isBackfilled),
+            backfilledAt: try c.decodeIfPresent(Date.self, forKey: .backfilledAt),
+            fruitState: try c.decode(FruitState.self, forKey: .fruitState),
+            fruitUpdatedAt: try c.decodeIfPresent(Date.self, forKey: .fruitUpdatedAt),
+            deletedAt: try c.decodeIfPresent(Date.self, forKey: .deletedAt),
+            slotIndex: try c.decodeIfPresent(Int.self, forKey: .slotIndex),
+            slotChanges: try c.decodeIfPresent(Int.self, forKey: .slotChanges) ?? 0
+        )
+    }
+}

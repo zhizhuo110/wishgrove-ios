@@ -76,14 +76,14 @@ final class LeafSlotTests: XCTestCase {
     func testReassignOnlyOnce() throws {
         var state = emptyState()
         let a = try RecordEngine.saveWish(text: "甲", now: date(2026, 3, 2), calendar: calendar, state: &state)
+        // 首次落位不算改位，之后只允许再挪一次
         try RecordEngine.assignSlot(10, to: a.id, state: &state)
-        try RecordEngine.assignSlot(11, to: a.id, state: &state)
 
-        XCTAssertThrowsError(try RecordEngine.assignSlot(12, to: a.id, state: &state)) { error in
+        XCTAssertThrowsError(try RecordEngine.assignSlot(11, to: a.id, state: &state)) { error in
             XCTAssertEqual(error as? RecordError, .slotChangeLimitReached)
         }
-        XCTAssertEqual(state.entries.first?.slotIndex, 11)
-        XCTAssertEqual(state.entries.first?.slotChanges, 2)
+        XCTAssertEqual(state.entries.first?.slotIndex, 10)
+        XCTAssertEqual(state.entries.first?.slotChanges, 1)
     }
 
     func testSameSlotSetTwiceIsNoOp() throws {
@@ -92,6 +92,7 @@ final class LeafSlotTests: XCTestCase {
         try RecordEngine.assignSlot(7, to: a.id, state: &state)
         let again = try RecordEngine.assignSlot(7, to: a.id, state: &state)
         XCTAssertEqual(again.slotChanges, 1)
+        XCTAssertEqual(again.slotIndex, 7)
     }
 
     func testDeletedEntryFreesSlot() throws {
