@@ -95,3 +95,20 @@ speciesState.selectedSpeciesID = "baobab"
 assert(speciesState.species == .oak)
 
 print("Wishgrove runtime smoke passed.")
+
+// 叶位：写上就挂在首片空位，改位只允许一次，闰年 366
+var slotState = WishGroveState(createdAt: Date())
+let slotFirst = try RecordEngine.saveWish(text: "smoke leaf 1", state: &slotState)
+assert(slotFirst.slotIndex == 1, "first wish should take slot 1")
+let slotMoved = try RecordEngine.assignSlot(120, to: slotFirst.id, state: &slotState)
+assert(slotMoved.slotIndex == 120, "slot reassign failed")
+do {
+    _ = try RecordEngine.assignSlot(121, to: slotFirst.id, state: &slotState)
+    assertionFailure("second reassign must be rejected")
+} catch {
+    assert((error as? RecordError) == .slotChangeLimitReached, "wrong error \(error)")
+}
+assert(LeafSlotRules.dayCount(forRecordYear: 2028) == 366, "leap year slot count")
+assert(RecordEngine.freeSlotCount(recordYear: slotFirst.recordYear, in: slotState) == 364)
+
+print("Wishgrove slot smoke passed.")

@@ -31,6 +31,11 @@ public struct WishEntry: Identifiable, Codable, Equatable, Sendable {
     public var fruitUpdatedAt: Date?
     public var deletedAt: Date?
 
+    /// 该片叶挂在当年的第几个叶位（1...365/366）。旧文档没有这个键时为 nil，读出来按首片空位补挂。
+    public var slotIndex: Int?
+    /// 用户手动改过几次叶位。
+    public var slotChanges: Int
+
     public init(
         id: UUID = UUID(),
         logicalDate: String,
@@ -46,7 +51,9 @@ public struct WishEntry: Identifiable, Codable, Equatable, Sendable {
         backfilledAt: Date? = nil,
         fruitState: FruitState = .none,
         fruitUpdatedAt: Date? = nil,
-        deletedAt: Date? = nil
+        deletedAt: Date? = nil,
+        slotIndex: Int? = nil,
+        slotChanges: Int = 0
     ) {
         self.id = id
         self.logicalDate = logicalDate
@@ -63,5 +70,7 @@ public struct WishEntry: Identifiable, Codable, Equatable, Sendable {
         self.fruitState = fruitState
         self.fruitUpdatedAt = fruitUpdatedAt
         self.deletedAt = deletedAt
+        self.slotIndex = slotIndex
+        self.slotChanges = slotChanges
     }
 }

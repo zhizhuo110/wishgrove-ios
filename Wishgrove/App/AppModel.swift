@@ -174,6 +174,12 @@ final class AppModel: ObservableObject {
             return "Backfilled days count as leaves, but don't grant fruit."
         case .speciesLocked:
             return "That tree isn't unlocked yet."
+        case .slotOutOfRange:
+            return "That leaf spot isn't on this year's tree."
+        case .slotOccupied:
+            return "A leaf is already there. Pick an empty spot."
+        case .slotChangeLimitReached:
+            return "This leaf has already been moved once."
         }
     }
 }

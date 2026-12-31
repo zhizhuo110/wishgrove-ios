@@ -8,6 +8,9 @@ public enum RecordError: Error, Equatable {
     case entryAlreadyDeleted
     case backfilledEntriesDoNotGrantFruit
     case speciesLocked
+    case slotOutOfRange
+    case slotOccupied
+    case slotChangeLimitReached
 }
 
 /// 所有计数、写入、补记、删除、果状态和时间轴事件的唯一领域入口。
@@ -107,9 +110,72 @@ public enum RecordEngine {
             source: source,
             isBackfilled: !isSameDay,
             backfilledAt: isSameDay ? nil : now,
-            fruitState: .none
+            fruitState: .none,
+            slotIndex: nil
         )
-        state.entries.append(entry)
+        var newEntry = entry
+        newEntry.slotIndex = firstFreeSlot(recordYear: recordYear, in: state)
+        state.entries.append(newEntry)
+        return newEntry
+    }
+
+    // MARK: - Leaf slots
+
+    /// 当年已被挂叶占用的叶位。
+    public static func occupiedSlots(recordYear: Int, in state: WishGroveState) -> Set<Int> {
+        Set(
+            state.entries
+                .filter { $0.recordYear == recordYear && $0.deletedAt == nil }
+                .compactMap { $0.slotIndex }
+        )
+    }
+
+    /// 首片空位。界面上的“推荐位”直接用它，保证写上就有一片叶挂上去。
+    public static func firstFreeSlot(recordYear: Int, in state: WishGroveState) -> Int? {
+        let taken = occupiedSlots(recordYear: recordYear, in: state)
+        return LeafSlotRules.slotRange(forRecordYear: recordYear).first { !taken.contains($0) }
+    }
+
+    public static func freeSlotCount(recordYear: Int, in state: WishGroveState) -> Int {
+        LeafSlotRules.dayCount(forRecordYear: recordYear) - occupiedSlots(recordYear: recordYear, in: state).count
+    }
+
+    /// 用户自己挑叶位，或改一次位置。改位不改变记录日、不改变计数。
+    @discardableResult
+    public static func assignSlot(
+        _ slot: Int,
+        to entryID: UUID,
+        now: Date = Date(),
+        state: inout WishGroveState
+    ) throws -> WishEntry {
+        guard let index = state.entries.firstIndex(where: { $0.id == entryID }) else {
+            throw RecordError.entryNotFound
+        }
+        guard state.entries[index].deletedAt == nil else {
+            throw RecordError.entryAlreadyDeleted
+        }
+
+        var entry = state.entries[index]
+        guard LeafSlotRules.isValidSlot(slot, forRecordYear: entry.recordYear) else {
+            throw RecordError.slotOutOfRange
+        }
+        if entry.slotIndex == slot {
+            return entry
+        }
+        if occupiedSlots(recordYear: entry.recordYear, in: state)
+            .subtracting([entry.slotIndex].compactMap { $0 })
+            .contains(slot)
+        {
+            throw RecordError.slotOccupied
+        }
+        if entry.slotChanges >= LeafSlotRules.maxSlotChanges {
+            throw RecordError.slotChangeLimitReached
+        }
+
+        entry.slotIndex = slot
+        entry.slotChanges += 1
+        entry.updatedAt = now
+        state.entries[index] = entry
         return entry
     }
 
