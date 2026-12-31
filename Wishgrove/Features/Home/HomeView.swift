@@ -139,13 +139,15 @@ struct HomeView: View {
     }
 
     private var treeImage: some View {
-        Image("\(model.species.rawValue)-\(model.stage.rawValue)")
-            .resizable()
-            .scaledToFit()
-            .frame(maxWidth: .infinity)
-            .frame(maxHeight: 390)
-            .padding(.horizontal, 34)
-            .accessibilityLabel("Your \(model.species.displayName) tree at stage \(model.stage.rawValue)")
+        TreeLayerView(
+            assetName: model.stage.bareAssetName(for: model.species),
+            slots: LeafSlotTable.points(for: model.species.rawValue),
+            leaves: model.currentYearSlots,
+            recommendedSlot: model.todayEntry == nil ? model.recommendedSlot : nil
+        )
+        .frame(maxWidth: .infinity)
+        .frame(height: 400)
+        .padding(.horizontal, 26)
     }
 
     private var bottomArea: some View {

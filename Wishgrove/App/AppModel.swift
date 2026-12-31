@@ -58,6 +58,55 @@ final class AppModel: ObservableObject {
         RecordEngine.activeEntry(on: todayKey, in: state)
     }
 
+    // MARK: - Leaves on slots
+
+    /// 当年已落位的叶：叶位序号 + 是否今天。
+    struct HangingLeaf: Identifiable {
+        let id: UUID
+        let slot: Int
+        let isToday: Bool
+    }
+
+    var currentYearSlots: [HangingLeaf] {
+        let year = currentYear
+        return state.entries
+            .filter { $0.recordYear == year && $0.deletedAt == nil }
+            .compactMap { entry in
+                guard let slot = entry.slotIndex else { return nil }
+                return HangingLeaf(id: entry.id, slot: slot, isToday: entry.logicalDate == todayKey)
+            }
+            .sorted { $0.slot < $1.slot }
+    }
+
+    var occupiedLeafCount: Int {
+        currentYearSlots.count
+    }
+
+    var recommendedSlot: Int? {
+        RecordEngine.firstFreeSlot(recordYear: currentYear, in: state)
+    }
+
+    var freeSlotCount: Int {
+        RecordEngine.freeSlotCount(recordYear: currentYear, in: state)
+    }
+
+    var yearDayCount: Int {
+        LeafSlotRules.dayCount(forRecordYear: currentYear, calendar: calendar)
+    }
+
+    @discardableResult
+    func moveLeaf(entryID: UUID, to slot: Int) -> Bool {
+        do {
+            try RecordEngine.assignSlot(slot, to: entryID, state: &state)
+            try store.save(state)
+            saveErrorMessage = nil
+            return true
+        } catch {
+            saveErrorMessage = Self.userFacingMessage(for: error)
+            return false
+        }
+    }
+
     // MARK: - Paper theme
 
     var paperTheme: PaperTheme {
