@@ -41,9 +41,54 @@ public enum RecordEngine {
         WishDayCalendar.recordYear(for: now, calendar: calendar)
     }
 
-    public static func currentStage(in state: WishGroveState, now: Date = Date(), calendar: Calendar = .current) -> TreeStage {
+    /// R05 果计数：`done` 包含已成真，因此 `doneCount >= comeTrueCount`。
+    public struct FruitCounts: Equatable, Sendable {
+        /// 浅金果（已完成但未标记成真）。
+        public var lightFruitCount: Int
+        /// 实心果（已成真）。
+        public var solidFruitCount: Int
+
+        public init(lightFruitCount: Int = 0, solidFruitCount: Int = 0) {
+            self.lightFruitCount = lightFruitCount
+            self.solidFruitCount = solidFruitCount
+        }
+
+        /// 已完成 = 浅金果 + 实心果。
+        public var doneCount: Int { lightFruitCount + solidFruitCount }
+        /// 已成真 = 实心果。
+        public var comeTrueCount: Int { solidFruitCount }
+    }
+
+    /// 统计某年（或全部年份）未删除记录的果状态。
+    public static func fruitCounts(year: Int? = nil, in state: WishGroveState) -> FruitCounts {
+        var light = 0
+        var solid = 0
+        for entry in state.entries {
+            guard entry.deletedAt == nil,
+                  year == nil || entry.recordYear == year
+            else { continue }
+            switch entry.fruitState {
+            case .light: light += 1
+            case .solid: solid += 1
+            case .none: break
+            }
+        }
+        return FruitCounts(lightFruitCount: light, solidFruitCount: solid)
+    }
+
+    /// v9.31 R01 的领域阶段（含闰年与 full）。
+    public static func growthStage(in state: WishGroveState, now: Date = Date(), calendar: Calendar = .current) -> GrowthStage {
         let year = currentYear(in: state, now: now, calendar: calendar)
-        return TreeStage.stage(forRecordedDayCount: recordedDayCount(year: year, in: state))
+        let days = recordedDayCount(year: year, in: state)
+        return GrowthStage.stage(
+            recordedDays: days,
+            daysInYear: WishDayCalendar.daysInRecordYear(year, calendar: calendar)
+        )
+    }
+
+    /// 美术资源档；UI 素材映射用，领域判断请用 `growthStage`。
+    public static func currentStage(in state: WishGroveState, now: Date = Date(), calendar: Calendar = .current) -> TreeStage {
+        growthStage(in: state, now: now, calendar: calendar).artStage
     }
 
     public static func activeEvents(for entryID: UUID, in state: WishGroveState) -> [TimelineEvent] {

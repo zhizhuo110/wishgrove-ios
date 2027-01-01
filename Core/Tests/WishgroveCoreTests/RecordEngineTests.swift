@@ -92,19 +92,30 @@ final class RecordEngineTests: XCTestCase {
     }
 
     func testAnnualStageResetsButSpeciesUnlockIsLifetime() {
-        XCTAssertEqual(TreeStage.stage(forRecordedDayCount: 0), .t1)
-        XCTAssertEqual(TreeStage.stage(forRecordedDayCount: 7), .t1)
-        XCTAssertEqual(TreeStage.stage(forRecordedDayCount: 8), .t1b)
-        XCTAssertEqual(TreeStage.stage(forRecordedDayCount: 31), .t2)
-        XCTAssertEqual(TreeStage.stage(forRecordedDayCount: 91), .t3)
-        XCTAssertEqual(TreeStage.stage(forRecordedDayCount: 241), .t4)
+        // R01 新阈值（平年 365）。
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 0, daysInYear: 365), .seedling)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 5, daysInYear: 365), .seedling)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 6, daysInYear: 365), .bare2Small)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 12, daysInYear: 365), .bare2Small)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 13, daysInYear: 365), .bare2Grown)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 30, daysInYear: 365), .bare2Grown)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 31, daysInYear: 365), .bare3)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 90, daysInYear: 365), .bare3)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 91, daysInYear: 365), .bare4)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 364, daysInYear: 365), .bare4)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 365, daysInYear: 365), .full)
+
+        // 美术适配档：6–30 共用 bare2，91 起共用满枝骨架。
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 8, daysInYear: 365).artStage, .t1b)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 31, daysInYear: 365).artStage, .t2)
+        XCTAssertEqual(GrowthStage.stage(recordedDays: 91, daysInYear: 365).artStage, .t4)
 
         XCTAssertTrue(Species.pine.isUnlocked(lifetimeRecordedDays: 90))
         XCTAssertFalse(Species.olive.isUnlocked(lifetimeRecordedDays: 179))
 
-        // 新记录年只有 0 天，阶段回到 t1；终身解锁的 Pine 不应被重新锁定。
-        let newYearStage = TreeStage.stage(forRecordedDayCount: 0)
-        XCTAssertEqual(newYearStage, .t1)
+        // 新记录年只有 0 天，阶段回到 seedling；终身解锁的 Pine 不应被重新锁定。
+        let newYearStage = GrowthStage.stage(recordedDays: 0, daysInYear: 365)
+        XCTAssertEqual(newYearStage, .seedling)
         XCTAssertTrue(Species.pine.isUnlocked(lifetimeRecordedDays: 100))
     }
 

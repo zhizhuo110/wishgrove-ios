@@ -90,7 +90,8 @@ assert((try? RecordEngine.selectSpecies(.olive, in: &speciesState)) == nil)
 assert((try? RecordEngine.selectSpecies(.pine, in: &speciesState)) != nil)
 assert(speciesState.species == .pine)
 assert(RecordEngine.recordedDayCount(year: 2026, in: speciesState) == 95)
-assert(RecordEngine.currentStage(in: speciesState) == .t3)
+assert(RecordEngine.growthStage(in: speciesState, now: now, calendar: calendar) == .bare4)
+assert(RecordEngine.currentStage(in: speciesState, now: now, calendar: calendar) == .t4)
 speciesState.selectedSpeciesID = "baobab"
 assert(speciesState.species == .oak)
 

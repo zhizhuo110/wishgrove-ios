@@ -46,6 +46,21 @@ public enum WishDayCalendar {
         return calendar.component(.year, from: start)
     }
 
+    /// 某个记录年包含的逻辑日总数（平年 365、闰年 366）。
+    /// 04:00 日界不改变一年内的日期数量，直接按公历年份计算。
+    public static func daysInRecordYear(_ year: Int, calendar: Calendar = .current) -> Int {
+        var components = DateComponents()
+        components.year = year
+        components.month = 1
+        components.day = 1
+        guard let janFirst = calendar.date(from: components),
+              let range = calendar.range(of: .day, in: .year, for: janFirst)
+        else {
+            return 365
+        }
+        return range.count
+    }
+
     public static func isSameLogicalDay(_ lhs: Date, _ rhs: Date, calendar: Calendar = .current) -> Bool {
         dayKey(for: lhs, calendar: calendar) == dayKey(for: rhs, calendar: calendar)
     }

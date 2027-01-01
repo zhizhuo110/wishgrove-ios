@@ -1,6 +1,10 @@
 import Foundation
 
-/// 当前记录年的手绘阶段。阈值只读取该年有效记录日，不随自然时间自动推进。
+/// 美术资源适配层（M1 四档骨架）。
+///
+/// 领域阈值以 `GrowthStage`（v9.31 R01）为准；本枚举只负责把阶段映射到
+/// `oak-bare-1..4` 等素材名，不再自带旧阈值。`t3` 为旧资源档保留，
+/// 新口径下 91 片起统一使用 `t4` 满枝骨架 + 叶层密度区分。
 public enum TreeStage: String, Codable, Equatable, Sendable, CaseIterable {
     case t1
     case t1b
@@ -8,20 +12,9 @@ public enum TreeStage: String, Codable, Equatable, Sendable, CaseIterable {
     case t3
     case t4
 
+    /// 兼容旧调用的资源映射：默认按平年 365 天计算。
+    /// 需要闰年精度或 `full` 判定时，请使用 `GrowthStage.stage(recordedDays:daysInYear:)`。
     public static func stage(forRecordedDayCount count: Int) -> TreeStage {
-        let n = max(0, count)
-        switch n {
-        case 0...7:
-            return .t1
-        case 8...30:
-            return .t1b
-        case 31...90:
-            return .t2
-        case 91...240:
-            return .t3
-        default:
-            // 闰年最多 366 个逻辑日；超过单年上限时仍停留在最终手绘形态。
-            return .t4
-        }
+        GrowthStage.stage(recordedDays: count, daysInYear: 365).artStage
     }
 }

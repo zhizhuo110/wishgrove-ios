@@ -89,7 +89,10 @@ final class SpeciesTests: XCTestCase {
         XCTAssertEqual(RecordEngine.lifetimeRecordedDayCount(in: state), daysBefore)
         XCTAssertEqual(RecordEngine.recordedDayCount(year: year, in: state), recordedBefore)
         XCTAssertEqual(state.entries.count, entriesBefore)
-        XCTAssertEqual(RecordEngine.currentStage(in: state), .t3)
+        // 95 个记录日落在 R01 的 91...(年末-1) = bare4，美术档为 t4。
+        let stageNow = date(year: 2026, month: 4, day: 6)
+        XCTAssertEqual(RecordEngine.growthStage(in: state, now: stageNow, calendar: calendar), .bare4)
+        XCTAssertEqual(RecordEngine.currentStage(in: state, now: stageNow, calendar: calendar), .t4)
     }
 
     /// 删掉记录导致累计天数掉回门槛以下时，不能把用户锁在自己已经选中的树种外面。
