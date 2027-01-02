@@ -317,6 +317,29 @@ final class AppModel: ObservableObject {
         WishDayCalendar.isFutureLogicalDay(key, now: Date(), calendar: calendar)
     }
 
+    /// R02/U09：D−7...D−1 的选择列表；已填日用于查看，不重复进入写入。
+    struct BackfillDay: Identifiable, Equatable {
+        let key: String
+        let date: Date
+        let entryID: UUID?
+        let isBackfilled: Bool
+
+        var id: String { key }
+        var isFilled: Bool { entryID != nil }
+    }
+
+    var backfillDays: [BackfillDay] {
+        WishDayCalendar.backfillRange(now: Date(), calendar: calendar).map { key in
+            let entry = entry(on: key)
+            return BackfillDay(
+                key: key,
+                date: WishDayCalendar.noonDate(from: key, calendar: calendar) ?? Date(),
+                entryID: entry?.id,
+                isBackfilled: entry?.isBackfilled ?? false
+            )
+        }
+    }
+
     private func persistState() {
         do {
             try store.save(state)

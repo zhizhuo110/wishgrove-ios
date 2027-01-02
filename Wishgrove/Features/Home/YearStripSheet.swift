@@ -7,6 +7,7 @@ struct YearStripSheet: View {
     @ObservedObject var model: AppModel
     var onOpenEntry: (UUID) -> Void
     var onBackfill: (String) -> Void
+    var onPickEarlier: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
@@ -34,6 +35,15 @@ struct YearStripSheet: View {
             .frame(maxHeight: 240)
 
             legend
+
+            Button {
+                dismiss()
+                onPickEarlier()
+            } label: {
+                Text("Choose another recent day")
+            }
+            .buttonStyle(WGSecondaryButtonStyle())
+            .padding(.top, 14)
         }
         .padding(.horizontal, 22)
         .padding(.top, 12)

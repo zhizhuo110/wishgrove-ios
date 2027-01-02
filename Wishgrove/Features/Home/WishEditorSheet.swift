@@ -6,6 +6,8 @@ struct WishEditorSheet: View {
 
     /// 正在写入的逻辑日；nil 表示今天。历史日为补记（R02/F08）。
     let targetKey: String
+    /// 保存成功后的额外路由（如补记保存后打开该日详情）。
+    var onSaved: ((String) -> Void)?
 
     @State private var draft: String
     @State private var mood: String
@@ -18,10 +20,15 @@ struct WishEditorSheet: View {
         targetKey != model.todayKey || (existingEntry?.isBackfilled ?? false)
     }
 
-    init(model: AppModel, targetKey: String? = nil) {
+    init(
+        model: AppModel,
+        targetKey: String? = nil,
+        onSaved: ((String) -> Void)? = nil
+    ) {
         self.model = model
         let key = targetKey ?? model.todayKey
         self.targetKey = key
+        self.onSaved = onSaved
         _draft = State(initialValue: model.draftText(for: key))
         _mood = State(initialValue: model.draftMood(for: key))
         _waitForLater = State(
@@ -177,6 +184,7 @@ struct WishEditorSheet: View {
             completionMode: mode,
             logicalDate: targetKey
         ) {
+            onSaved?(targetKey)
             dismiss()
         }
     }

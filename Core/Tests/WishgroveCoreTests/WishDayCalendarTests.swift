@@ -38,6 +38,34 @@ final class WishDayCalendarTests: XCTestCase {
         XCTAssertTrue(WishDayCalendar.isFutureLogicalDay("2026-12-31", now: now, calendar: calendar))
     }
 
+    func testBackfillRangeCrossesRecordYear() {
+        // 2027-01-02 10:00 已过 04:00 日界；D−7 落在上一记录年。
+        let now = makeDate(2027, 1, 2, 10, 0)
+        let range = WishDayCalendar.backfillRange(now: now, calendar: calendar)
+
+        XCTAssertEqual(range, [
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-28",
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01"
+        ])
+        XCTAssertTrue(WishDayCalendar.canBackfill(dayKey: "2026-12-26", now: now, calendar: calendar))
+        XCTAssertFalse(WishDayCalendar.canBackfill(dayKey: "2026-12-25", now: now, calendar: calendar))
+    }
+
+    func testBeforeFourAMStillUsesPreviousLogicalDayRange() {
+        // 2027-01-01 02:00 仍属于 2026-12-31，窗口不应出现 2027 日期。
+        let now = makeDate(2027, 1, 1, 2, 0)
+        let range = WishDayCalendar.backfillRange(now: now, calendar: calendar)
+
+        XCTAssertEqual(range.first, "2026-12-24")
+        XCTAssertEqual(range.last, "2026-12-30")
+        XCTAssertFalse(range.contains("2026-12-31"))
+    }
+
     func testLeapDayIsValidLogicalDate() {
         let leapDay = "2028-02-29"
         XCTAssertNotNil(WishDayCalendar.noonDate(from: leapDay, calendar: calendar))

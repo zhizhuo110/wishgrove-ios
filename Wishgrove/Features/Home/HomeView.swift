@@ -20,6 +20,7 @@ struct HomeView: View {
     @State private var isPaywallPresented = false
     @State private var detailTarget: DetailTarget?
     @State private var isStripPresented = false
+    @State private var isBackfillPickerPresented = false
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -60,9 +61,17 @@ struct HomeView: View {
         }
         .animation(.easeOut(duration: 0.22), value: isSettingsOpen)
         .sheet(item: $editorTarget) { target in
-            WishEditorSheet(model: model, targetKey: target.key)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.hidden)
+            WishEditorSheet(
+                model: model,
+                targetKey: target.key,
+                onSaved: { savedKey in
+                    // U09：补记保存后定位到对应日期叶详情；当天仍回到树场景。
+                    guard savedKey != model.todayKey else { return }
+                    openDetail(forKey: savedKey)
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.hidden)
         }
         .sheet(isPresented: $isPaperPresented, onDismiss: {
             model.clearPaperPreview()
@@ -95,9 +104,19 @@ struct HomeView: View {
             YearStripSheet(
                 model: model,
                 onOpenEntry: { id in openDetail(id) },
-                onBackfill: { key in openEditor(for: key) }
+                onBackfill: { key in openEditor(for: key) },
+                onPickEarlier: { openBackfillPicker() }
             )
-            .presentationDetents([.height(320)])
+            .presentationDetents([.height(372)])
+            .presentationDragIndicator(.hidden)
+        }
+        .sheet(isPresented: $isBackfillPickerPresented) {
+            BackfillPickerSheet(
+                model: model,
+                onOpenEntry: { id in openDetail(id) },
+                onWriteDay: { key in openEditor(for: key) }
+            )
+            .presentationDetents([.medium, .large])
             .presentationDragIndicator(.hidden)
         }
         .overlay {
@@ -178,6 +197,19 @@ struct HomeView: View {
     private func openDetail(_ entryID: UUID) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             detailTarget = DetailTarget(entryID: entryID)
+        }
+    }
+
+    private func openDetail(forKey key: String) {
+        guard let entryID = model.entry(on: key)?.id else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            detailTarget = DetailTarget(entryID: entryID)
+        }
+    }
+
+    private func openBackfillPicker() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            isBackfillPickerPresented = true
         }
     }
 

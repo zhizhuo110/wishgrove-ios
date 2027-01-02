@@ -65,6 +65,23 @@ public enum WishDayCalendar {
         dayKey(for: lhs, calendar: calendar) == dayKey(for: rhs, calendar: calendar)
     }
 
+    /// R02/F08：当前逻辑日 D 可补记的历史日 `D−7...D−1`，按时间升序。
+    /// 1 月初会自然返回上一记录年的 12 月末日期。
+    public static func backfillRange(
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [String] {
+        let currentKey = dayKey(for: now, calendar: calendar)
+        guard let currentNoon = noonDate(from: currentKey, calendar: calendar) else { return [] }
+
+        return (1...backfillWindowInclusive).reversed().compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: currentNoon) else {
+                return nil
+            }
+            return dayKey(for: date, calendar: calendar)
+        }
+    }
+
     /// 判断目标日是否为当前逻辑日之前、7 个逻辑日窗口内的可补记日期。
     /// 当天的正常写入不算补记。
     public static func canBackfill(
@@ -72,12 +89,7 @@ public enum WishDayCalendar {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> Bool {
-        guard let targetNoon = noonDate(from: targetKey, calendar: calendar) else { return false }
-        let currentKey = dayKey(for: now, calendar: calendar)
-        guard let currentNoon = noonDate(from: currentKey, calendar: calendar) else { return false }
-
-        let age = calendar.dateComponents([.day], from: targetNoon, to: currentNoon).day ?? Int.max
-        return (1...backfillWindowInclusive).contains(age)
+        backfillRange(now: now, calendar: calendar).contains(targetKey)
     }
 
     public static func isFutureLogicalDay(
