@@ -71,8 +71,18 @@ final class AppModel: ObservableObject {
         RecordEngine.lifetimeRecordedDayCount(in: state)
     }
 
+    /// R01 六档领域阶段；美术资源仍通过 `stage`（artStage）映射。
+    var growthStage: GrowthStage {
+        RecordEngine.growthStage(in: state, calendar: calendar)
+    }
+
     var stage: TreeStage {
-        RecordEngine.currentStage(in: state, calendar: calendar)
+        growthStage.artStage
+    }
+
+    /// R05 首页计数：done 包含 come true。
+    var fruitCounts: RecordEngine.FruitCounts {
+        RecordEngine.fruitCounts(year: currentYear, in: state)
     }
 
     var species: Species {

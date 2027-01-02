@@ -110,7 +110,7 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .center, spacing: 10) {
             Button {
                 isSettingsOpen = true
             } label: {
@@ -127,29 +127,20 @@ struct HomeView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Wishgrove")
-                    .font(WGTheme.title(17))
-                    .foregroundStyle(WGTheme.inkLight)
-
-                Text("\(model.recordedDays) days")
-                    .font(WGTheme.body(12))
-                    .foregroundStyle(WGTheme.secondaryInkLight)
-            }
-
-            Spacer()
-
-            Text(String(model.currentYear))
+            // U01/R05：Day N 是有效记录日；done 包含 come true。
+            Text(headerStatus)
                 .font(WGTheme.body(12))
-                .foregroundStyle(WGTheme.inkLight)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 5)
-                .background(WGTheme.cardLight.opacity(0.72))
-                .clipShape(Capsule())
-                .overlay(
-                    Capsule().stroke(WGTheme.inkLight, lineWidth: 2)
-                )
+                .foregroundStyle(WGTheme.secondaryInkLight)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            Spacer(minLength: 0)
         }
+    }
+
+    private var headerStatus: String {
+        let counts = model.fruitCounts
+        return "Day \(model.recordedDays) · \(counts.doneCount) done · \(counts.comeTrueCount) come true"
     }
 
     private func closeSettings() {
@@ -203,7 +194,17 @@ struct HomeView: View {
     }
 
     private var bottomArea: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 10) {
+            // U01 固定顺序：365 折叠条 → 今日状态行 → 唯一主行动。
+            yearStripBar
+
+            Text(todayCaption)
+                .font(WGTheme.body(12))
+                .foregroundStyle(WGTheme.secondaryInkLight)
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .truncationMode(.tail)
+
             if model.todayEntry == nil {
                 Button {
                     editorTarget = EditorTarget(key: model.todayKey)
@@ -227,16 +228,6 @@ struct HomeView: View {
                 }
                 .buttonStyle(WGSecondaryButtonStyle())
             }
-
-            Text(todayCaption)
-                .font(WGTheme.body(12))
-                .foregroundStyle(WGTheme.secondaryInkLight)
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .truncationMode(.tail)
-
-            yearStripBar
-                .padding(.top, 4)
         }
     }
 
