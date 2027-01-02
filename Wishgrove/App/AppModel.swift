@@ -163,6 +163,16 @@ final class AppModel: ObservableObject {
         state.appSettings.notificationEnabled
     }
 
+    /// F31：应用锁默认关闭；开关必须先通过系统认证，再由 UI 调用写入。
+    var appLockEnabled: Bool {
+        state.appSettings.appLockEnabled
+    }
+
+    func setAppLockEnabled(_ enabled: Bool) {
+        state.appSettings.appLockEnabled = enabled
+        persistState()
+    }
+
     var reminderTime: ReminderTime? {
         state.appSettings.reminderTime
     }

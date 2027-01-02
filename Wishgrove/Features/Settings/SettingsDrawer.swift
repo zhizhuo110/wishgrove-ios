@@ -4,9 +4,11 @@ import SwiftUI
 /// M1 只让「纸色」「Pro」真正可用，其余行明确标 Soon，不做点了没反应的假入口。
 struct SettingsDrawer: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var lockManager: AppLockManager
     @ObservedObject var pro = ProStore.shared
 
     @State private var showReminders = false
+    @State private var showLock = false
     @State private var showPrivacy = false
     @State private var showsDeleteAllConfirmation = false
     @State private var showsDeleteError = false
@@ -49,6 +51,14 @@ struct SettingsDrawer: View {
                         )
                     }
 
+                    group(title: "Privacy & Lock") {
+                        linkRow(
+                            title: "App Lock",
+                            value: model.appLockEnabled ? "On" : "Off",
+                            action: { showLock = true }
+                        )
+                    }
+
                     group(title: "Data") {
                         soonRow("Backup & restore", value: nil)
                         linkRow(
@@ -81,6 +91,11 @@ struct SettingsDrawer: View {
         }
         .sheet(isPresented: $showReminders) {
             ReminderSettingsSheet(model: model)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.hidden)
+        }
+        .sheet(isPresented: $showLock) {
+            AppLockSettingsSheet(model: model, lockManager: lockManager)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.hidden)
         }

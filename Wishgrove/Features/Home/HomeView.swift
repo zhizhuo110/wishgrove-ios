@@ -12,7 +12,10 @@ struct DetailTarget: Identifiable, Equatable {
 }
 
 struct HomeView: View {
-    @StateObject private var model = AppModel()
+    @StateObject private var model: AppModel
+    @StateObject private var lockManager: AppLockManager
+    @Environment(\.scenePhase) private var scenePhase
+
     @State private var editorTarget: EditorTarget?
     @State private var isPaperPresented = false
     @State private var isSpeciesPresented = false
@@ -21,6 +24,14 @@ struct HomeView: View {
     @State private var detailTarget: DetailTarget?
     @State private var isStripPresented = false
     @State private var isBackfillPickerPresented = false
+
+    init() {
+        let appModel = AppModel()
+        _model = StateObject(wrappedValue: appModel)
+        _lockManager = StateObject(
+            wrappedValue: AppLockManager(enabled: appModel.appLockEnabled)
+        )
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -50,6 +61,7 @@ struct HomeView: View {
 
                 SettingsDrawer(
                     model: model,
+                    lockManager: lockManager,
                     onClose: { closeSettings() },
                     onOpenPaper: { openPaperFromSettings() },
                     onOpenSpecies: { openSpeciesFromSettings() },
@@ -125,7 +137,32 @@ struct HomeView: View {
                     .transition(.opacity)
             }
         }
+        .overlay {
+            if model.appLockEnabled && lockManager.shouldCover {
+                if lockManager.isLocked {
+                    AppLockView(lockManager: lockManager)
+                        .transition(.opacity)
+                } else {
+                    AppMaskView()
+                }
+            }
+        }
         .animation(.easeOut(duration: 0.25), value: model.hasCompletedOnboarding)
+        .onChange(of: scenePhase) { phase in
+            lockManager.handleScenePhase(phase, enabled: model.appLockEnabled)
+        }
+        .onChange(of: lockManager.isLocked) { locked in
+            // 超时回前台时关闭可能仍在的编辑/详情弹层，避免锁层之下残留内容。
+            guard locked else { return }
+            editorTarget = nil
+            detailTarget = nil
+            isStripPresented = false
+            isBackfillPickerPresented = false
+            isPaperPresented = false
+            isSpeciesPresented = false
+            isPaywallPresented = false
+            isSettingsOpen = false
+        }
     }
 
     private var header: some View {
