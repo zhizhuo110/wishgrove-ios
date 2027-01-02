@@ -146,6 +146,106 @@ final class AppModel: ObservableObject {
         persistState()
     }
 
+    // MARK: - Reminder management (Settings)
+
+    /// 当前是否应展示为开启：本地开关打开，且系统授权未被拒绝。
+    var reminderEnabled: Bool {
+        state.appSettings.notificationEnabled
+    }
+
+    var reminderTime: ReminderTime? {
+        state.appSettings.reminderTime
+    }
+
+    /// 设置页展示的提醒时间文案，如 `9:30 PM`；关闭或无时间时为 nil。
+    var reminderTimeText: String? {
+        guard let time = state.appSettings.reminderTime else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "h:mm a"
+        var components = DateComponents()
+        components.hour = time.hour
+        components.minute = time.minute
+        guard let date = calendar.date(from: components) else { return nil }
+        return formatter.string(from: date)
+    }
+
+    /// 当前选中的预设；自定义时间或 W2 的 varies 无法映射时为 nil。
+    var reminderPreset: ReminderChoice? {
+        guard let raw = state.appSettings.reminderOption else { return nil }
+        return ReminderChoice(rawValue: raw)
+    }
+
+    /// 设置页主开关。开启时若从未选过时间，默认 endOfDay（21:30）。
+    /// 返回系统是否授权；被拒绝时调用方展示去系统设置开启的提示。
+    @discardableResult
+    func setReminderEnabled(_ enabled: Bool) async -> Bool {
+        guard enabled else {
+            state.appSettings.notificationEnabled = false
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            persistState()
+            return true
+        }
+
+        if state.appSettings.reminderTime == nil {
+            state.appSettings.reminderOption = ReminderChoice.endOfDay.rawValue
+            state.appSettings.reminderTime = ReminderChoice.endOfDay.time
+        }
+
+        do {
+            let granted = try await UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .sound])
+            state.appSettings.notificationEnabled = granted
+            if granted, let time = state.appSettings.reminderTime {
+                Self.scheduleDailyReminder(at: time)
+            } else if !granted {
+                UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            }
+            persistState()
+            return granted
+        } catch {
+            state.appSettings.notificationEnabled = false
+            persistState()
+            print("Wishgrove reminder enable failed: \(error)")
+            return false
+        }
+    }
+
+    /// 切换预设时间；若提醒开着则立即重排。
+    func selectReminderPreset(_ choice: ReminderChoice) {
+        guard choice != .varies, let time = choice.time else { return }
+        state.appSettings.reminderOption = choice.rawValue
+        state.appSettings.reminderTime = time
+        if state.appSettings.notificationEnabled {
+            Self.scheduleDailyReminder(at: time)
+        }
+        persistState()
+    }
+
+    /// 自定义时间（UIDatePicker 绑定）；标记为 custom，开启时重排。
+    func updateReminderTime(hour: Int, minute: Int) {
+        let time = ReminderTime(hour: hour, minute: minute)
+        state.appSettings.reminderTime = time
+        state.appSettings.reminderOption = "custom"
+        if state.appSettings.notificationEnabled {
+            Self.scheduleDailyReminder(at: time)
+        }
+        persistState()
+    }
+
+    /// 进入提醒设置时与系统授权状态对齐：用户在系统设置里关掉后，本地不再显示开启。
+    func refreshNotificationAuthorization() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        let authorized = settings.authorizationStatus == .authorized
+        if state.appSettings.notificationEnabled != authorized {
+            state.appSettings.notificationEnabled = authorized
+            if !authorized {
+                UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            }
+            persistState()
+        }
+    }
+
     func completeOnboarding() {
         state.appSettings.hasCompletedOnboarding = true
         persistState()

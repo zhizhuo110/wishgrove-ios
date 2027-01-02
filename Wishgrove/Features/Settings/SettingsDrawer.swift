@@ -6,6 +6,9 @@ struct SettingsDrawer: View {
     @ObservedObject var model: AppModel
     @ObservedObject var pro = ProStore.shared
 
+    @State private var showReminders = false
+    @State private var showPrivacy = false
+
     var onClose: () -> Void
     var onOpenPaper: () -> Void
     var onOpenSpecies: () -> Void
@@ -35,9 +38,21 @@ struct SettingsDrawer: View {
                         )
                     }
 
+                    group(title: "Reminders") {
+                        linkRow(
+                            title: "Daily reminder",
+                            value: reminderValue,
+                            action: { showReminders = true }
+                        )
+                    }
+
                     group(title: "Data") {
                         soonRow("Backup & restore", value: nil)
-                        soonRow("Data & privacy", value: "On device")
+                        linkRow(
+                            title: "Data & privacy",
+                            value: "On device",
+                            action: { showPrivacy = true }
+                        )
                         soonRow("Remove my tree", value: nil)
                         soonRow("About Wishgrove", value: Self.shortVersion)
                     }
@@ -61,6 +76,21 @@ struct SettingsDrawer: View {
                 .fill(WGTheme.inkLight)
                 .frame(width: 2)
         }
+        .sheet(isPresented: $showReminders) {
+            ReminderSettingsSheet(model: model)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.hidden)
+        }
+        .sheet(isPresented: $showPrivacy) {
+            PrivacyInfoSheet()
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.hidden)
+        }
+    }
+
+    private var reminderValue: String {
+        guard model.reminderEnabled else { return "Off" }
+        return model.reminderTimeText ?? "On"
     }
 
     private var header: some View {
