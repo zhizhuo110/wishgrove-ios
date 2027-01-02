@@ -92,7 +92,7 @@ final class SettingsAndEntitlementTests: XCTestCase {
     func testEntitlementCachesRefreshAfterSpeciesChange() throws {
         var state = WishGroveState(createdAt: Date(timeIntervalSince1970: 1_800_000_000))
         let calendar = Calendar(identifier: .gregorian)
-        var day = DateComponents(year: 2026, month: 1, day: 1, hour: 10).date!
+        var day = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 10))!
         for index in 0..<90 {
             let key = WishDayCalendar.dayKey(for: day, calendar: calendar)
             state.entries.append(
