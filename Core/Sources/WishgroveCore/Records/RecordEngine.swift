@@ -12,6 +12,7 @@ public enum RecordError: Error, Equatable {
     case slotOccupied
     case slotChangeLimitReached
     case fruitTransitionInvalid
+    case firstRunExemptionAlreadyUsed
 }
 
 /// 所有计数、写入、补记、删除、果状态和时间轴事件的唯一领域入口。
@@ -359,15 +360,31 @@ public enum RecordEngine {
 
     // MARK: - Species
 
+    /// F02/R04：W1 首启一次性选树豁免。
+    /// 仅在豁免未消耗时放行任意树种，保存 W1 选择并把该树种放入永久可用集合；
+    /// 不改变 30/90/180 的后续解锁规则，也不豁免 W1 之后的树种切换。
+    public static func selectInitialSpecies(
+        _ species: Species,
+        in state: inout WishGroveState
+    ) throws {
+        guard !state.speciesEntitlement.firstRunExemptionUsed else {
+            throw RecordError.firstRunExemptionAlreadyUsed
+        }
+
+        state.speciesEntitlement.firstRunExemptionUsed = true
+        state.speciesEntitlement.selectedSpeciesID = species.rawValue
+        state.appSettings.onboardingSpeciesID = species.rawValue
+        refreshEntitlementCaches(in: &state)
+    }
+
     /// 换树种只改形态，不改阶段、叶片、果实与历史。
-    /// 校验读终身累计记录日；当前已选中的树种始终可选，避免删记录后把用户锁在自己选过的树外面。
+    /// 放行条件（F02）：达到终身门槛、已在永久解锁集合、或就是当前选中树种。
+    /// 当前选中树种始终可选，避免删记录后把用户锁在自己选过的树外面。
     public static func selectSpecies(
         _ species: Species,
         in state: inout WishGroveState
     ) throws {
-        guard species == state.species
-            || species.isUnlocked(lifetimeRecordedDays: lifetimeRecordedDayCount(in: state))
-        else {
+        guard isSpeciesUnlocked(species, in: state) else {
             throw RecordError.speciesLocked
         }
 
@@ -375,18 +392,37 @@ public enum RecordEngine {
         refreshEntitlementCaches(in: &state)
     }
 
-    /// 当前累计记录日下已解锁的树种，按解锁门槛从低到高排列。
-    public static func unlockedSpecies(in state: WishGroveState) -> [Species] {
-        let days = lifetimeRecordedDayCount(in: state)
-        return Species.allCases.filter { $0.isUnlocked(lifetimeRecordedDays: days) }
+    /// 某树种当前是否可用：门槛、永久解锁集合、当前选中三者取并集。
+    public static func isSpeciesUnlocked(_ species: Species, in state: WishGroveState) -> Bool {
+        if species == state.species { return true }
+        if state.speciesEntitlement.unlockedSpeciesIDs.contains(species.rawValue) { return true }
+        return species.isUnlocked(lifetimeRecordedDays: lifetimeRecordedDayCount(in: state))
     }
 
-    /// 刷新 R10 权益缓存（终身天数与已解锁 ID）。真相仍由记录实时计算。
+    /// 当前可用树种，按解锁门槛从低到高排列。
+    public static func unlockedSpecies(in state: WishGroveState) -> [Species] {
+        Species.allCases.filter { isSpeciesUnlocked($0, in: state) }
+    }
+
+    /// 刷新 R10 权益缓存。
+    /// 天数由有效记录实时计算；`unlockedSpeciesIDs` 是**只增不减**的永久集合：
+    /// 已选中、曾达到门槛或 W1 豁免选中的树种，在删除记录后也不回收（F02）。
     public static func refreshEntitlementCaches(in state: inout WishGroveState) {
         let days = lifetimeRecordedDayCount(in: state)
         state.speciesEntitlement.lifetimeRecordedDayCountCache = days
+
+        var permanent = Set(
+            state.speciesEntitlement.unlockedSpeciesIDs
+                .compactMap { Species(rawValue: $0) }
+        )
+        permanent.insert(.oak)
+        permanent.formUnion(
+            Species.allCases.filter { $0.isUnlocked(lifetimeRecordedDays: days) }
+        )
+        permanent.insert(state.species)
+
         state.speciesEntitlement.unlockedSpeciesIDs = Species.allCases
-            .filter { $0.isUnlocked(lifetimeRecordedDays: days) }
+            .filter { permanent.contains($0) }
             .map(\.rawValue)
     }
 

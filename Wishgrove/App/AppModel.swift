@@ -231,6 +231,8 @@ final class AppModel: ObservableObject {
             return "This leaf has already been moved once."
         case .fruitTransitionInvalid:
             return "This fruit can't be changed after it's set."
+        case .firstRunExemptionAlreadyUsed:
+            return "The first tree choice can only be changed during onboarding."
         }
     }
 }
