@@ -372,12 +372,22 @@ public enum RecordEngine {
         }
 
         state.selectedSpeciesID = species.rawValue
+        refreshEntitlementCaches(in: &state)
     }
 
     /// 当前累计记录日下已解锁的树种，按解锁门槛从低到高排列。
     public static func unlockedSpecies(in state: WishGroveState) -> [Species] {
         let days = lifetimeRecordedDayCount(in: state)
         return Species.allCases.filter { $0.isUnlocked(lifetimeRecordedDays: days) }
+    }
+
+    /// 刷新 R10 权益缓存（终身天数与已解锁 ID）。真相仍由记录实时计算。
+    public static func refreshEntitlementCaches(in state: inout WishGroveState) {
+        let days = lifetimeRecordedDayCount(in: state)
+        state.speciesEntitlement.lifetimeRecordedDayCountCache = days
+        state.speciesEntitlement.unlockedSpeciesIDs = Species.allCases
+            .filter { $0.isUnlocked(lifetimeRecordedDays: days) }
+            .map(\.rawValue)
     }
 
     // MARK: - Year transition
