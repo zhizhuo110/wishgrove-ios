@@ -6,6 +6,7 @@ struct WishEditorSheet: View {
 
     @State private var draft: String
     @State private var mood: String
+    @State private var waitForLater: Bool
     @FocusState private var isTextFocused: Bool
 
     private var isEditingExisting: Bool { model.todayEntry != nil }
@@ -14,6 +15,9 @@ struct WishEditorSheet: View {
         self.model = model
         _draft = State(initialValue: model.todayDraftText())
         _mood = State(initialValue: model.todayDraftMood())
+        _waitForLater = State(
+            initialValue: model.todayEntry?.completionMode == .waitForLater
+        )
     }
 
     var body: some View {
@@ -38,6 +42,9 @@ struct WishEditorSheet: View {
 
             MoodPickerRow(mood: $mood)
                 .padding(.top, 16)
+
+            completionToggle
+                .padding(.top, 14)
 
             if let errorMessage = model.saveErrorMessage {
                 Text(errorMessage)
@@ -76,6 +83,28 @@ struct WishEditorSheet: View {
             guard !isEditingExisting else { return }
             model.saveTodayDraft(text: draft, mood: newValue)
         }
+    }
+
+    /// F06：手写愿望默认可当天 Done；这里只提供 spec 命名的 Wait for later 切换。
+    private var completionToggle: some View {
+        Button {
+            waitForLater.toggle()
+        } label: {
+            HStack(spacing: 9) {
+                Image(systemName: waitForLater ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(WGTheme.inkLight)
+
+                Text("Wait for later")
+                    .font(WGTheme.body(13))
+                    .foregroundStyle(WGTheme.inkLight)
+
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(waitForLater ? [.isSelected] : [])
     }
 
     private var editorField: some View {
@@ -121,7 +150,8 @@ struct WishEditorSheet: View {
             return
         }
 
-        if model.saveTodayWish(trimmedDraft, moodPrimary: mood) {
+        let mode: CompletionMode = waitForLater ? .waitForLater : .doneAvailable
+        if model.saveTodayWish(trimmedDraft, moodPrimary: mood, completionMode: mode) {
             dismiss()
         }
     }

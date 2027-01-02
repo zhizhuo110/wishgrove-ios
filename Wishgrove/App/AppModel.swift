@@ -351,7 +351,11 @@ final class AppModel: ObservableObject {
     }
 
     @discardableResult
-    func saveTodayWish(_ text: String, moodPrimary: String? = nil) -> Bool {
+    func saveTodayWish(
+        _ text: String,
+        moodPrimary: String? = nil,
+        completionMode: CompletionMode? = nil
+    ) -> Bool {
         let existing = todayEntry
         do {
             _ = try RecordEngine.saveWish(
@@ -359,6 +363,7 @@ final class AppModel: ObservableObject {
                 moodPrimary: moodPrimary ?? existing?.moodPrimary,
                 moodSecondary: existing?.moodSecondary,
                 promptID: existing?.promptID,
+                completionMode: completionMode ?? existing?.completionMode,
                 now: Date(),
                 calendar: calendar,
                 state: &state
@@ -369,6 +374,23 @@ final class AppModel: ObservableObject {
         } catch {
             saveErrorMessage = Self.userFacingMessage(for: error)
             print("Wishgrove save failed: \(error)")
+            return false
+        }
+    }
+
+    // MARK: - Fruit (Done / It happened)
+
+    /// F07：none/light→solid、none→light；solid 不可回退；补记记录由 Core 拒绝发果。
+    @discardableResult
+    func setFruit(_ fruit: FruitState, for entryID: UUID) -> Bool {
+        do {
+            try RecordEngine.setFruit(fruit, entryID: entryID, state: &state)
+            try store.save(state)
+            saveErrorMessage = nil
+            return true
+        } catch {
+            saveErrorMessage = Self.userFacingMessage(for: error)
+            print("Wishgrove fruit update failed: \(error)")
             return false
         }
     }

@@ -7,6 +7,7 @@ struct HomeView: View {
     @State private var isSpeciesPresented = false
     @State private var isSettingsOpen = false
     @State private var isPaywallPresented = false
+    @State private var isDetailPresented = false
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -67,6 +68,17 @@ struct HomeView: View {
             PaywallSheet()
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
+        }
+        .sheet(isPresented: $isDetailPresented) {
+            if let entryID = model.todayEntry?.id {
+                LeafDetailSheet(
+                    model: model,
+                    entryID: entryID,
+                    onEdit: { openEditorFromDetail() }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.hidden)
+            }
         }
         .overlay {
             if !model.hasCompletedOnboarding {
@@ -145,6 +157,12 @@ struct HomeView: View {
         }
     }
 
+    private func openEditorFromDetail() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            isEditorPresented = true
+        }
+    }
+
     private var treeImage: some View {
         TreeLayerView(
             assetName: model.stage.bareAssetName(for: model.species),
@@ -159,12 +177,28 @@ struct HomeView: View {
 
     private var bottomArea: some View {
         VStack(spacing: 9) {
-            Button {
-                isEditorPresented = true
-            } label: {
-                Text(model.todayEntry == nil ? "Write today's leaf" : "Edit today's leaf")
+            if model.todayEntry == nil {
+                Button {
+                    isEditorPresented = true
+                } label: {
+                    Text("Write today's leaf")
+                }
+                .buttonStyle(WGPrimaryButtonStyle())
+            } else {
+                Button {
+                    isDetailPresented = true
+                } label: {
+                    Text("See today's leaf")
+                }
+                .buttonStyle(WGPrimaryButtonStyle())
+
+                Button {
+                    isEditorPresented = true
+                } label: {
+                    Text("Edit")
+                }
+                .buttonStyle(WGSecondaryButtonStyle())
             }
-            .buttonStyle(WGPrimaryButtonStyle())
 
             Text(todayCaption)
                 .font(WGTheme.body(12))
