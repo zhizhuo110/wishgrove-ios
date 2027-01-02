@@ -5,11 +5,15 @@ struct WishEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: String
+    @State private var mood: String
     @FocusState private var isTextFocused: Bool
+
+    private var isEditingExisting: Bool { model.todayEntry != nil }
 
     init(model: AppModel) {
         self.model = model
-        _draft = State(initialValue: model.todayEntry?.wishText ?? "")
+        _draft = State(initialValue: model.todayDraftText())
+        _mood = State(initialValue: model.todayDraftMood())
     }
 
     var body: some View {
@@ -31,6 +35,9 @@ struct WishEditorSheet: View {
                 .padding(.bottom, 18)
 
             editorField
+
+            MoodPickerRow(mood: $mood)
+                .padding(.top, 16)
 
             if let errorMessage = model.saveErrorMessage {
                 Text(errorMessage)
@@ -55,10 +62,19 @@ struct WishEditorSheet: View {
         .padding(.bottom, 24)
         .background(WGTheme.cardLight.ignoresSafeArea())
         .onAppear {
-            guard model.todayEntry == nil else { return }
+            guard !isEditingExisting else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 isTextFocused = true
             }
+        }
+        .onChange(of: draft) { newValue in
+            // 仅新记录写草稿；编辑已有记录时取消即放弃本次修改，不制造覆盖草稿。
+            guard !isEditingExisting else { return }
+            model.saveTodayDraft(text: newValue, mood: mood)
+        }
+        .onChange(of: mood) { newValue in
+            guard !isEditingExisting else { return }
+            model.saveTodayDraft(text: draft, mood: newValue)
         }
     }
 
@@ -66,7 +82,7 @@ struct WishEditorSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 if draft.isEmpty {
-                    Text("What do you wish for?")
+                    Text("What do you want to remember about today?")
                         .font(WGTheme.body(15))
                         .foregroundStyle(WGTheme.inkLight.opacity(0.32))
                         .padding(.top, 10)
@@ -105,7 +121,7 @@ struct WishEditorSheet: View {
             return
         }
 
-        if model.saveTodayWish(trimmedDraft) {
+        if model.saveTodayWish(trimmedDraft, moodPrimary: mood) {
             dismiss()
         }
     }

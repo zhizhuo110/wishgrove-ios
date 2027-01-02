@@ -166,13 +166,28 @@ struct HomeView: View {
             }
             .buttonStyle(WGPrimaryButtonStyle())
 
-            Text(model.todayEntry == nil
-                 ? "No leaf yet. Write the first one."
-                 : "Today's leaf is saved on this device.")
+            Text(todayCaption)
                 .font(WGTheme.body(12))
                 .foregroundStyle(WGTheme.secondaryInkLight)
                 .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
+    }
+
+    /// U06/R18：空态固定提示；已写显示愿望首句，异常空正文才用兜底句。
+    private var todayCaption: String {
+        guard let entry = model.todayEntry else {
+            return "Today's leaf is still empty."
+        }
+        let text = entry.wishText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return "Today, you wrote." }
+
+        let firstLine = text
+            .components(separatedBy: .newlines)
+            .first?
+            .trimmingCharacters(in: .whitespaces) ?? text
+        return firstLine.isEmpty ? "Today, you wrote." : firstLine
     }
 }
 

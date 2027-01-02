@@ -12,7 +12,6 @@ struct OnboardingFlowView: View {
 
     @State private var wishText = ""
     @State private var mood = "Okay"
-    @State private var moodPickerOpen = false
     @State private var isSubmitting = false
     @FocusState private var editorFocused: Bool
 
@@ -21,14 +20,6 @@ struct OnboardingFlowView: View {
     private let columns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12)
-    ]
-
-    private let moodOptions: [(name: String, color: Color)] = [
-        ("Rough", Color(red: 0x5C / 255, green: 0x6E / 255, blue: 0x43 / 255)),
-        ("Low", Color(red: 0x8F / 255, green: 0xA0 / 255, blue: 0x6B / 255)),
-        ("Okay", Color(red: 0x7A / 255, green: 0x9A / 255, blue: 0x5E / 255)),
-        ("Good", Color(red: 0x9D / 255, green: 0xBB / 255, blue: 0x4E / 255)),
-        ("Great", Color(red: 0xCB / 255, green: 0x7C / 255, blue: 0x46 / 255))
     ]
 
     var body: some View {
@@ -322,7 +313,7 @@ struct OnboardingFlowView: View {
                 editorField
                     .padding(.top, 14)
 
-                moodRow
+                MoodPickerRow(mood: $mood)
                     .padding(.top, 16)
 
                 if let message = model.saveErrorMessage {
@@ -373,59 +364,6 @@ struct OnboardingFlowView: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(WGTheme.inkLight, lineWidth: 1.8)
         )
-    }
-
-    private var moodRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button {
-                withAnimation(.easeOut(duration: 0.15)) { moodPickerOpen.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(moodColor(mood))
-                        .frame(width: 12, height: 12)
-                    Text("Mood · \(mood)")
-                        .font(WGTheme.body(13))
-                        .foregroundStyle(WGTheme.inkLight)
-                    Text("Change")
-                        .font(WGTheme.body(13))
-                        .foregroundStyle(WGTheme.secondaryInkLight)
-                        .underline()
-                    Spacer()
-                }
-            }
-            .buttonStyle(.plain)
-
-            if moodPickerOpen {
-                HStack(spacing: 14) {
-                    ForEach(moodOptions, id: \.name) { option in
-                        Button {
-                            mood = option.name
-                        } label: {
-                            VStack(spacing: 5) {
-                                Circle()
-                                    .fill(option.color)
-                                    .frame(width: 30, height: 30)
-                                    .overlay(
-                                        Circle().stroke(WGTheme.inkLight,
-                                                        lineWidth: mood == option.name ? 2.2 : 0)
-                                    )
-                                Text(option.name)
-                                    .font(WGTheme.body(10))
-                                    .foregroundStyle(WGTheme.secondaryInkLight)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(mood == option.name ? [.isSelected] : [])
-                    }
-                }
-                .padding(.vertical, 8)
-            }
-        }
-    }
-
-    private func moodColor(_ name: String) -> Color {
-        moodOptions.first(where: { $0.name == name })?.color ?? WGTheme.secondaryInkLight
     }
 
     private var trimmedWish: String {
