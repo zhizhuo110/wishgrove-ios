@@ -59,6 +59,26 @@ final class PersistenceTests: XCTestCase {
         XCTAssertNil(RecordEngine.activeEntry(on: WishDayCalendar.dayKey(for: now, calendar: calendar), in: relaunched))
     }
 
+    func testDeleteAllDataRemovesPersistedState() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var state = WishGroveState(createdAt: now)
+        _ = try RecordEngine.saveWish(text: "Will be erased", now: now, state: &state)
+        let dataStore = store()
+        try dataStore.save(state)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dataStore.fileURL.path))
+
+        try dataStore.deleteAllData()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dataStore.fileURL.path))
+
+        let relaunched = dataStore.load(createdAt: now)
+        XCTAssertTrue(relaunched.entries.isEmpty)
+        XCTAssertFalse(relaunched.hasCompletedOnboarding)
+    }
+
+    func testDeleteAllDataWhenFileMissingDoesNotThrow() throws {
+        XCTAssertNoThrow(try store().deleteAllData())
+    }
+
     func testMissingFileStartsFreshOnSage() {
         let fresh = store().load(createdAt: Date(timeIntervalSince1970: 1_800_000_000))
 

@@ -442,6 +442,30 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// U10：清空本机全部愿望、事件、草稿、设置与权益缓存，并回到首启。
+    /// StoreKit 购买真相由系统/ProStore 保留；这里不删除 App Store 交易。
+    @discardableResult
+    func deleteAllData() -> Bool {
+        do {
+            try store.deleteAllData()
+
+            let center = UNUserNotificationCenter.current()
+            center.removeAllPendingNotificationRequests()
+            center.removeAllDeliveredNotifications()
+
+            state = WishGroveState(createdAt: Date())
+            previewPaperTheme = nil
+            saveErrorMessage = nil
+            paperErrorMessage = nil
+            speciesErrorMessage = nil
+            return true
+        } catch {
+            saveErrorMessage = "Couldn't delete everything. Your data is still on this device."
+            print("Wishgrove delete all data failed: \(error)")
+            return false
+        }
+    }
+
     // MARK: - Paper theme
 
     var paperTheme: PaperTheme {

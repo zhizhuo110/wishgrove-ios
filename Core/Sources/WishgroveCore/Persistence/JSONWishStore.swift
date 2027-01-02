@@ -47,4 +47,13 @@ public final class JSONWishStore {
     public func exportData(from state: WishGroveState) throws -> Data {
         try encoder.encode(state)
     }
+
+    /// U10：删除本机全部状态文件。文件不存在视为已清空；其他删除错误抛出，由 UI 保留内存数据。
+    public func deleteAllData() throws {
+        do {
+            try FileManager.default.removeItem(at: fileURL)
+        } catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileNoSuchFileError {
+            return
+        }
+    }
 }

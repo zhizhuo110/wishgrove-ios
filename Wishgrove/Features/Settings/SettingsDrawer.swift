@@ -8,6 +8,9 @@ struct SettingsDrawer: View {
 
     @State private var showReminders = false
     @State private var showPrivacy = false
+    @State private var showsDeleteAllConfirmation = false
+    @State private var showsDeleteError = false
+    @State private var isDeletingAll = false
 
     var onClose: () -> Void
     var onOpenPaper: () -> Void
@@ -53,7 +56,7 @@ struct SettingsDrawer: View {
                             value: "On device",
                             action: { showPrivacy = true }
                         )
-                        soonRow("Remove my tree", value: nil)
+                        deleteAllRow
                         soonRow("About Wishgrove", value: Self.shortVersion)
                     }
                 }
@@ -85,6 +88,40 @@ struct SettingsDrawer: View {
             PrivacyInfoSheet()
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.hidden)
+        }
+        .confirmationDialog(
+            "Delete everything?",
+            isPresented: $showsDeleteAllConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete all my data", role: .destructive) {
+                deleteAllData()
+            }
+            Button("Keep my tree", role: .cancel) {}
+        } message: {
+            Text("Every wish, fruit, timeline note, draft, reminder and setting on this device will be permanently erased, and Wishgrove will start over. This can't be undone. Files you exported earlier won't change, and App Store purchases aren't cancelled.")
+        }
+        .alert(
+            "Couldn't delete everything",
+            isPresented: $showsDeleteError
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.saveErrorMessage ?? "Your data is still on this device. Please try again.")
+        }
+    }
+
+    private func deleteAllData() {
+        isDeletingAll = true
+        // 让删除中的 loading 有机会渲染；实际存储为本地原子文件删除。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            let succeeded = model.deleteAllData()
+            isDeletingAll = false
+            if succeeded {
+                onClose()
+            } else {
+                showsDeleteError = true
+            }
         }
     }
 
@@ -162,6 +199,30 @@ struct SettingsDrawer: View {
     private func soonRow(_ title: String, value: String?) -> some View {
         rowBody(title: title, value: value, isEnabled: false)
             .overlay(alignment: .bottom) { hairline }
+    }
+
+    private var deleteAllRow: some View {
+        Button {
+            showsDeleteAllConfirmation = true
+        } label: {
+            HStack(spacing: 8) {
+                Text("Delete all my data")
+                    .font(WGTheme.body(14))
+                    .foregroundStyle(WGTheme.danger)
+                Spacer(minLength: 6)
+                if isDeletingAll {
+                    ProgressView()
+                        .tint(WGTheme.danger)
+                }
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isDeletingAll)
+        .overlay(alignment: .bottom) { hairline }
+        .accessibilityLabel("Delete all my data")
     }
 
     private func rowBody(title: String, value: String?, isEnabled: Bool) -> some View {
