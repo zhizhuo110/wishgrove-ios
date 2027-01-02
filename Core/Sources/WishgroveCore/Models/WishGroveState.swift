@@ -90,12 +90,16 @@ public struct WishGroveState: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, createdAt, entries, events, presentedTransitionYears, drafts
         case appSettings, speciesEntitlement
-        // 旧版本扁平键，仅用于解码迁移。
+    }
+
+    /// v9.32 之前的扁平键，仅用于解码迁移，不参与编码。
+    private enum LegacyCodingKeys: String, CodingKey {
         case hasCompletedOnboarding, selectedSpeciesID, paperThemeID
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
         createdAt = try c.decode(Date.self, forKey: .createdAt)
         entries = try c.decodeIfPresent([WishEntry].self, forKey: .entries) ?? []
@@ -103,9 +107,9 @@ public struct WishGroveState: Codable, Equatable, Sendable {
         presentedTransitionYears = try c.decodeIfPresent([Int].self, forKey: .presentedTransitionYears) ?? []
         drafts = try c.decodeIfPresent([String: WishDraft].self, forKey: .drafts) ?? [:]
 
-        let legacyOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)
-        let legacyPaper = try c.decodeIfPresent(String.self, forKey: .paperThemeID)
-        let legacySpecies = try c.decodeIfPresent(String.self, forKey: .selectedSpeciesID)
+        let legacyOnboarding = try legacy.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)
+        let legacyPaper = try legacy.decodeIfPresent(String.self, forKey: .paperThemeID)
+        let legacySpecies = try legacy.decodeIfPresent(String.self, forKey: .selectedSpeciesID)
 
         if var settings = try c.decodeIfPresent(AppSettings.self, forKey: .appSettings) {
             // 新结构为准；仅在嵌套字段为默认空时用旧扁平键补底（正常不会同时出现）。
