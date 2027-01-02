@@ -16,6 +16,8 @@ final class ProStore: ObservableObject {
 
     @Published private(set) var products: [Product] = []
     @Published private(set) var isEntitled = ProEntitlement.isEntitled
+    @Published private(set) var activeProductID: String?
+    @Published private(set) var expirationDate: Date?
     @Published private(set) var isLoading = false
     @Published private(set) var isPurchasing = false
     @Published private(set) var didFailLoading = false
@@ -122,16 +124,32 @@ final class ProStore: ObservableObject {
     // MARK: - Entitlement
 
     func refreshEntitlements() async {
-        var entitled = false
+        var activeTransaction: Transaction?
 
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result else { continue }
             guard transaction.revocationDate == nil else { continue }
             guard Self.productIDs.contains(transaction.productID) else { continue }
-            entitled = true
+
+            if let current = activeTransaction {
+                // 同时存在多条权益时，优先终身；订阅取到期最晚的一条用于展示/缓存。
+                if transaction.productID == Self.lifetimeID {
+                    activeTransaction = transaction
+                } else if current.productID != Self.lifetimeID,
+                          let newExpiry = transaction.expirationDate,
+                          let currentExpiry = current.expirationDate,
+                          newExpiry > currentExpiry {
+                    activeTransaction = transaction
+                }
+            } else {
+                activeTransaction = transaction
+            }
         }
 
+        let entitled = activeTransaction != nil
         isEntitled = entitled
+        activeProductID = activeTransaction?.productID
+        expirationDate = activeTransaction?.expirationDate
         ProEntitlement.setCached(entitled)
     }
 

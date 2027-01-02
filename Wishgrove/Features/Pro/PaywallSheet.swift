@@ -1,29 +1,26 @@
 import StoreKit
 import SwiftUI
 
-/// G1 付费墙：两栏权益 + 三档价格 + 合规入口。
-/// 价格全部来自 StoreKit；商品没加载出来时显示破折号，绝不回退成写死的金额。
+/// G1/R09 付费墙：M1 只展示当前真正可用的 Pro 权益（额外纸色）。
+/// 价格、试用与周期全部来自 StoreKit；未加载时禁用购买，不回退写死金额。
 struct PaywallSheet: View {
     @ObservedObject var pro = ProStore.shared
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedID = ProStore.yearlyID
+    @State private var showsPrivacy = false
+
+    private static let eulaURL = URL(
+        string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+    )
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    benefits
-                    divider
-                    plans
-                    footnote
-                    restoreRow
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+            if pro.isEntitled {
+                activeView
+            } else {
+                purchaseView
             }
-
-            footer
         }
         .padding(.horizontal, 22)
         .padding(.top, 12)
@@ -32,9 +29,63 @@ struct PaywallSheet: View {
         .task {
             await pro.loadIfNeeded()
         }
+        .sheet(isPresented: $showsPrivacy) {
+            PrivacyInfoSheet()
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.hidden)
+        }
     }
 
-    // MARK: - Header
+    // MARK: - Active
+
+    private var activeView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule()
+                .fill(WGTheme.inkLight.opacity(0.25))
+                .frame(width: 44, height: 4)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 16)
+
+            Text("Pro is active")
+                .font(WGTheme.title(24))
+                .foregroundStyle(WGTheme.inkLight)
+
+            Text("Warm Linen and Morning Air are unlocked. Choose them anytime from Paper.")
+                .font(WGTheme.body(12))
+                .foregroundStyle(WGTheme.secondaryInkLight)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+
+            Spacer()
+
+            Button {
+                dismiss()
+            } label: {
+                Text("Done")
+            }
+            .buttonStyle(WGPrimaryButtonStyle())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Purchase
+
+    private var purchaseView: some View {
+        VStack(spacing: 0) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    benefits
+                    divider
+                    plans
+                    messages
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            footer
+        }
+    }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -44,11 +95,11 @@ struct PaywallSheet: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 14)
 
-            Text("Two kinds of Pro")
+            Text("More paper for your tree")
                 .font(WGTheme.title(24))
                 .foregroundStyle(WGTheme.inkLight)
 
-            Text("One you see every day. One you open once a year.")
+            Text("Pro currently adds Warm Linen and Morning Air. Writing, leaves, fruit, history, species, reminders and App Lock stay free.")
                 .font(WGTheme.body(12))
                 .foregroundStyle(WGTheme.secondaryInkLight)
                 .fixedSize(horizontal: false, vertical: true)
@@ -57,24 +108,21 @@ struct PaywallSheet: View {
         }
     }
 
-    // MARK: - Benefits
-
     private var benefits: some View {
         HStack(alignment: .top, spacing: 9) {
             benefitCard(
-                label: "Every day",
+                label: "Pro now",
                 items: [
-                    ("Any paper, or keep one", "Widgets follow it"),
-                    ("Bird visits & ambience", "Free only passes by"),
-                    ("Past groves side by side", "Rings stay free")
+                    ("Two extra papers", "Warm Linen and Morning Air"),
+                    ("Kept across the app", "Your choice stays selected")
                 ]
             )
 
             benefitCard(
-                label: "Once a year",
+                label: "Always free",
                 items: [
-                    ("PDF yearbook", "Free copy is watermarked"),
-                    ("Full yearly review", "Base summary stays free")
+                    ("One leaf per real day", "Backfill within 7 days"),
+                    ("Your tree and history", "Species, reminders and lock")
                 ]
             )
         }
@@ -117,8 +165,6 @@ struct PaywallSheet: View {
             .frame(height: 1)
             .padding(.vertical, 14)
     }
-
-    // MARK: - Plans
 
     private var plans: some View {
         VStack(spacing: 9) {
@@ -204,15 +250,9 @@ struct PaywallSheet: View {
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
-    // MARK: - Footnote & restore
-
-    private var footnote: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Leaves, fruit, history, species, mood, backup and sync are never locked. Records and export don't depend on yearly updates.")
-                .font(WGTheme.body(11))
-                .foregroundStyle(WGTheme.secondaryInkLight)
-                .fixedSize(horizontal: false, vertical: true)
-
+    @ViewBuilder
+    private var messages: some View {
+        VStack(alignment: .leading, spacing: 7) {
             if pro.didFailLoading {
                 Text("Prices aren't available right now. Check your connection and reopen this page.")
                     .font(WGTheme.body(11))
@@ -226,11 +266,13 @@ struct PaywallSheet: View {
                     .foregroundStyle(WGTheme.inkLight)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            restoreAndLegalRow
         }
-        .padding(.top, 10)
+        .padding(.top, 12)
     }
 
-    private var restoreRow: some View {
+    private var restoreAndLegalRow: some View {
         HStack(spacing: 14) {
             Button {
                 Task { await pro.restore() }
@@ -249,22 +291,38 @@ struct PaywallSheet: View {
             }
 
             Spacer()
-        }
-        .padding(.top, 12)
-    }
 
-    // MARK: - Footer
+            if let eulaURL = Self.eulaURL {
+                Link("Terms", destination: eulaURL)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WGTheme.secondaryInkLight)
+            }
+
+            Button("Privacy") {
+                showsPrivacy = true
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(WGTheme.secondaryInkLight)
+        }
+        .padding(.top, 4)
+    }
 
     private var footer: some View {
         VStack(spacing: 8) {
+            Text(purchaseDisclosure)
+                .font(WGTheme.body(10.5))
+                .foregroundStyle(WGTheme.secondaryInkLight)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
             Button {
                 purchase()
             } label: {
                 Text(ctaTitle)
             }
             .buttonStyle(WGInkButtonStyle())
-            .disabled(pro.isPurchasing || pro.product(id: selectedID) == nil)
-            .opacity(pro.isPurchasing || pro.product(id: selectedID) == nil ? 0.55 : 1)
+            .disabled(pro.isPurchasing || selectedProduct == nil)
+            .opacity(pro.isPurchasing || selectedProduct == nil ? 0.55 : 1)
 
             Button {
                 dismiss()
@@ -274,6 +332,31 @@ struct PaywallSheet: View {
             .buttonStyle(WGSecondaryButtonStyle())
         }
         .padding(.top, 12)
+    }
+
+    private var selectedProduct: Product? {
+        pro.product(id: selectedID)
+    }
+
+    private var purchaseDisclosure: String {
+        guard let product = selectedProduct else {
+            return "Prices aren't available yet. Please check your connection and reopen Wishgrove Pro."
+        }
+
+        let price = product.displayPrice
+        switch selectedID {
+        case ProStore.lifetimeID:
+            return "One-time payment of \(price). No subscription and no recurring charge."
+
+        case ProStore.yearlyID:
+            if let trial = ProStore.introTrialText(for: product) {
+                return "After the \(trial), your Apple ID is charged \(price) per year. The subscription renews automatically unless canceled at least 24 hours before the trial ends. Cancel anytime in App Store account settings."
+            }
+            return "Your Apple ID is charged \(price) per year. It renews automatically unless canceled at least 24 hours before the current year ends. Manage or cancel in App Store account settings."
+
+        default:
+            return "Your Apple ID is charged \(price) per month. It renews automatically unless canceled at least 24 hours before the current month ends. Manage or cancel in App Store account settings."
+        }
     }
 
     private var ctaTitle: String {
@@ -290,7 +373,7 @@ struct PaywallSheet: View {
     }
 
     private func purchase() {
-        guard let product = pro.product(id: selectedID) else { return }
+        guard let product = selectedProduct else { return }
         Task {
             let succeeded = await pro.purchase(product)
             if succeeded {

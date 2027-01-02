@@ -14,6 +14,7 @@ struct DetailTarget: Identifiable, Equatable {
 struct HomeView: View {
     @StateObject private var model: AppModel
     @StateObject private var lockManager: AppLockManager
+    @StateObject private var pro = ProStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var editorTarget: EditorTarget?
@@ -148,6 +149,19 @@ struct HomeView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: model.hasCompletedOnboarding)
+        .task {
+            await pro.refreshEntitlements()
+            syncProCache()
+        }
+        .onChange(of: pro.isEntitled) { _ in
+            syncProCache()
+        }
+        .onChange(of: pro.activeProductID) { _ in
+            syncProCache()
+        }
+        .onChange(of: pro.expirationDate) { _ in
+            syncProCache()
+        }
         .onChange(of: scenePhase) { phase in
             lockManager.handleScenePhase(phase, enabled: model.appLockEnabled)
         }
@@ -163,6 +177,14 @@ struct HomeView: View {
             isPaywallPresented = false
             isSettingsOpen = false
         }
+    }
+
+    private func syncProCache() {
+        model.syncProEntitlementCache(
+            isPro: pro.isEntitled,
+            productID: pro.activeProductID,
+            expirationDate: pro.expirationDate
+        )
     }
 
     private var header: some View {

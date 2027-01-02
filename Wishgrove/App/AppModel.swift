@@ -488,7 +488,25 @@ final class AppModel: ObservableObject {
     }
 
     var isProEntitled: Bool {
-        ProEntitlement.isEntitled
+        ProEntitlement.isEntitled || (state.appSettings.proEntitlementCache?.isPro ?? false)
+    }
+
+    /// StoreKit 刷新后把最近权益状态镜像进 JSON 设置；StoreKit 仍是最终真相。
+    func syncProEntitlementCache(
+        isPro: Bool,
+        productID: String?,
+        expirationDate: Date?,
+        validatedAt: Date = Date()
+    ) {
+        let next = ProEntitlementCache(
+            isPro: isPro,
+            activeProductID: productID,
+            expirationDate: expirationDate,
+            lastValidatedAt: validatedAt
+        )
+        guard state.appSettings.proEntitlementCache != next else { return }
+        state.appSettings.proEntitlementCache = next
+        persistState()
     }
 
     func canKeep(_ theme: PaperTheme) -> Bool {

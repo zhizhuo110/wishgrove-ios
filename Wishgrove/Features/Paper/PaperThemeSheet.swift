@@ -204,7 +204,7 @@ struct PaperThemeSheet: View {
 
     private var proFooter: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Previewing only. Pro keeps this paper across the app, widgets and lock screen.")
+            Text("Previewing only. Pro keeps this paper across Wishgrove on this device.")
                 .font(WGTheme.body(12))
                 .foregroundStyle(WGTheme.secondaryInkLight)
                 .fixedSize(horizontal: false, vertical: true)
