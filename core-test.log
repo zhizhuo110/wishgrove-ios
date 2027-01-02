@@ -1,0 +1,219 @@
+Building for debugging...
+[0/7] /Users/runner/work/wishgrove-ios/wishgrove-ios/Core/.build/arm64-apple-macosx/debug/WishgroveCorePackageTests.derived/runner.swift
+[0/7] Write sources
+[4/7] Write swift-version--79AA4F9932D1E87A.txt
+[6/19] Emitting module WishgroveCore
+[7/24] Compiling WishgroveCore WishDraft.swift
+[8/24] Compiling WishgroveCore WishEntry.swift
+[9/24] Compiling WishgroveCore WishGroveState.swift
+[10/24] Compiling WishgroveCore JSONWishStore.swift
+[11/24] Compiling WishgroveCore RecordEngine.swift
+[12/24] Compiling WishgroveCore AppSettings.swift
+[13/24] Compiling WishgroveCore CompletionMode.swift
+[14/24] Compiling WishgroveCore PaperTheme.swift
+[15/24] Compiling WishgroveCore SpeciesEntitlement.swift
+[16/24] Compiling WishgroveCore TimelineEvent.swift
+[17/24] Compiling WishgroveCore WishDayCalendar.swift
+[18/24] Compiling WishgroveCore GrowthStage.swift
+[19/24] Compiling WishgroveCore Species.swift
+[20/24] Compiling WishgroveCore TreeStage.swift
+[21/24] Compiling WishgroveCore LeafSlotTable.swift
+[22/24] Compiling WishgroveCore LeafSlots.swift
+[23/33] Compiling WishgroveCoreTests DraftAndCompletionTests.swift
+[24/33] Compiling WishgroveCoreTests FirstRunSpeciesExemptionTests.swift
+[25/33] Compiling WishgroveCoreTests FruitCountsTests.swift
+[26/33] Compiling WishgroveCoreTests FruitStateMachineTests.swift
+[27/33] Emitting module WishgroveCoreTests
+[28/33] Compiling WishgroveCoreTests GrowthStageTests.swift
+[29/33] Compiling WishgroveCoreTests LeafSlotTests.swift
+[30/33] Compiling WishgroveCoreTests PaperThemeTests.swift
+[31/33] Compiling WishgroveCoreTests PersistenceTests.swift
+[32/37] Compiling WishgroveCoreTests RecordEngineTests.swift
+[33/37] Compiling WishgroveCoreTests SettingsAndEntitlementTests.swift
+[34/37] Compiling WishgroveCoreTests SpeciesTests.swift
+[35/37] Compiling WishgroveCoreTests WishDayCalendarTests.swift
+[36/39] Compiling WishgroveCorePackageTests runner.swift
+[37/39] Emitting module WishgroveCorePackageTests
+[37/39] Write Objects.LinkFileList
+[38/39] Linking WishgroveCorePackageTests
+Build complete! (33.01s)
+Test Suite 'All tests' started at 2027-01-02 11:55:25.290.
+Test Suite 'WishgroveCorePackageTests.xctest' started at 2027-01-02 11:55:25.291.
+Test Suite 'DraftAndCompletionTests' started at 2027-01-02 11:55:25.291.
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testCompletionModeDefaultsAndPersists]' started.
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testCompletionModeDefaultsAndPersists]' passed (0.009 seconds).
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testDraftsForDifferentDatesCoexistAndOverwrite]' started.
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testDraftsForDifferentDatesCoexistAndOverwrite]' passed (0.003 seconds).
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testEmptyDraftIsRemoved]' started.
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testEmptyDraftIsRemoved]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testLegacyEntryJSONWithoutCompletionModeDecodesDefault]' started.
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testLegacyEntryJSONWithoutCompletionModeDecodesDefault]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testLegacyStateJSONWithoutDraftsDecodesEmpty]' started.
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testLegacyStateJSONWithoutDraftsDecodesEmpty]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testSuccessfulSaveClearsThatDatesDraft]' started.
+Test Case '-[WishgroveCoreTests.DraftAndCompletionTests testSuccessfulSaveClearsThatDatesDraft]' passed (0.001 seconds).
+Test Suite 'DraftAndCompletionTests' passed at 2027-01-02 11:55:25.306.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.014 (0.014) seconds
+Test Suite 'FirstRunSpeciesExemptionTests' started at 2027-01-02 11:55:25.306.
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testCurrentSpeciesRemainsSelectableEvenIfMissingFromPermanentSet]' started.
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testCurrentSpeciesRemainsSelectableEvenIfMissingFromPermanentSet]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testThresholdUnlockIsPermanentAfterDeletingRecords]' started.
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testThresholdUnlockIsPermanentAfterDeletingRecords]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testW1CanPickLockedSpeciesOnceAndPersistsChoice]' started.
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testW1CanPickLockedSpeciesOnceAndPersistsChoice]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testW1ChoiceStaysUnlockedAfterSwitchingToFreeOak]' started.
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testW1ChoiceStaysUnlockedAfterSwitchingToFreeOak]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testW1ExemptionDoesNotChangeLaterThresholds]' started.
+Test Case '-[WishgroveCoreTests.FirstRunSpeciesExemptionTests testW1ExemptionDoesNotChangeLaterThresholds]' passed (0.000 seconds).
+Test Suite 'FirstRunSpeciesExemptionTests' passed at 2027-01-02 11:55:25.307.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'FruitCountsTests' started at 2027-01-02 11:55:25.307.
+Test Case '-[WishgroveCoreTests.FruitCountsTests testDeletedAndOtherYearsExcluded]' started.
+Test Case '-[WishgroveCoreTests.FruitCountsTests testDeletedAndOtherYearsExcluded]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FruitCountsTests testDoneIncludesComeTrue]' started.
+Test Case '-[WishgroveCoreTests.FruitCountsTests testDoneIncludesComeTrue]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FruitCountsTests testEmptyYearIsZero]' started.
+Test Case '-[WishgroveCoreTests.FruitCountsTests testEmptyYearIsZero]' passed (0.000 seconds).
+Test Suite 'FruitCountsTests' passed at 2027-01-02 11:55:25.308.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'FruitStateMachineTests' started at 2027-01-02 11:55:25.308.
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testLightCannotBeClearedToNone]' started.
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testLightCannotBeClearedToNone]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testLightThenSolidIsAllowed]' started.
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testLightThenSolidIsAllowed]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testNoneToSolidIsAllowed]' started.
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testNoneToSolidIsAllowed]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testSameStateAssignmentIsIdempotent]' started.
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testSameStateAssignmentIsIdempotent]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testSolidCannotRollBackToLightOrNone]' started.
+Test Case '-[WishgroveCoreTests.FruitStateMachineTests testSolidCannotRollBackToLightOrNone]' passed (0.000 seconds).
+Test Suite 'FruitStateMachineTests' passed at 2027-01-02 11:55:25.310.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'GrowthStageTests' started at 2027-01-02 11:55:25.310.
+Test Case '-[WishgroveCoreTests.GrowthStageTests testArtMappingCollapsesToFourSkeletons]' started.
+Test Case '-[WishgroveCoreTests.GrowthStageTests testArtMappingCollapsesToFourSkeletons]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.GrowthStageTests testCommonYearBoundaries]' started.
+Test Case '-[WishgroveCoreTests.GrowthStageTests testCommonYearBoundaries]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.GrowthStageTests testDaysInRecordYearHandlesLeapYears]' started.
+Test Case '-[WishgroveCoreTests.GrowthStageTests testDaysInRecordYearHandlesLeapYears]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.GrowthStageTests testLeapYearNeeds366ForFull]' started.
+Test Case '-[WishgroveCoreTests.GrowthStageTests testLeapYearNeeds366ForFull]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.GrowthStageTests testNegativeCountClampsToSeedling]' started.
+Test Case '-[WishgroveCoreTests.GrowthStageTests testNegativeCountClampsToSeedling]' passed (0.000 seconds).
+Test Suite 'GrowthStageTests' passed at 2027-01-02 11:55:25.310.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'LeafSlotTests' started at 2027-01-02 11:55:25.310.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testAssignSpecificSlotAndOccupiedRejected]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testAssignSpecificSlotAndOccupiedRejected]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.LeafSlotTests testDayCountHandlesLeapYear]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testDayCountHandlesLeapYear]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.LeafSlotTests testDeletedEntryFreesSlot]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testDeletedEntryFreesSlot]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.LeafSlotTests testReassignOnlyOnce]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testReassignOnlyOnce]' passed (0.002 seconds).
+Test Case '-[WishgroveCoreTests.LeafSlotTests testSameSlotSetTwiceIsNoOp]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testSameSlotSetTwiceIsNoOp]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.LeafSlotTests testSaveWishAssignsFirstFreeSlot]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testSaveWishAssignsFirstFreeSlot]' passed (0.004 seconds).
+Test Case '-[WishgroveCoreTests.LeafSlotTests testSlotOutOfRangeForYear]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testSlotOutOfRangeForYear]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.LeafSlotTests testUnknownSlotDecodesAsNilForLegacyDocs]' started.
+Test Case '-[WishgroveCoreTests.LeafSlotTests testUnknownSlotDecodesAsNilForLegacyDocs]' passed (0.000 seconds).
+Test Suite 'LeafSlotTests' passed at 2027-01-02 11:55:25.320.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'PaperThemeTests' started at 2027-01-02 11:55:25.320.
+Test Case '-[WishgroveCoreTests.PaperThemeTests testLegacyDocumentWithoutPaperKeyFallsBackToSage]' started.
+Test Case '-[WishgroveCoreTests.PaperThemeTests testLegacyDocumentWithoutPaperKeyFallsBackToSage]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.PaperThemeTests testOnlySageIsFree]' started.
+Test Case '-[WishgroveCoreTests.PaperThemeTests testOnlySageIsFree]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.PaperThemeTests testPaperChoiceDoesNotTouchRecordedContent]' started.
+Test Case '-[WishgroveCoreTests.PaperThemeTests testPaperChoiceDoesNotTouchRecordedContent]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.PaperThemeTests testPaperThemeRoundTripsThroughJSON]' started.
+Test Case '-[WishgroveCoreTests.PaperThemeTests testPaperThemeRoundTripsThroughJSON]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.PaperThemeTests testUnknownPaperIDFallsBackToSage]' started.
+Test Case '-[WishgroveCoreTests.PaperThemeTests testUnknownPaperIDFallsBackToSage]' passed (0.000 seconds).
+Test Suite 'PaperThemeTests' passed at 2027-01-02 11:55:25.323.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'PersistenceTests' started at 2027-01-02 11:55:25.323.
+Test Case '-[WishgroveCoreTests.PersistenceTests testDeleteAllDataRemovesPersistedState]' started.
+Test Case '-[WishgroveCoreTests.PersistenceTests testDeleteAllDataRemovesPersistedState]' passed (0.003 seconds).
+Test Case '-[WishgroveCoreTests.PersistenceTests testDeleteAllDataWhenFileMissingDoesNotThrow]' started.
+Test Case '-[WishgroveCoreTests.PersistenceTests testDeleteAllDataWhenFileMissingDoesNotThrow]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.PersistenceTests testDeletingALeafSurvivesRelaunch]' started.
+Test Case '-[WishgroveCoreTests.PersistenceTests testDeletingALeafSurvivesRelaunch]' passed (0.005 seconds).
+Test Case '-[WishgroveCoreTests.PersistenceTests testMissingFileStartsFreshOnSage]' started.
+Test Case '-[WishgroveCoreTests.PersistenceTests testMissingFileStartsFreshOnSage]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.PersistenceTests testRelaunchKeepsTodayLeafAndPaper]' started.
+Test Case '-[WishgroveCoreTests.PersistenceTests testRelaunchKeepsTodayLeafAndPaper]' passed (0.003 seconds).
+Test Suite 'PersistenceTests' passed at 2027-01-02 11:55:25.337.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.013 (0.014) seconds
+Test Suite 'RecordEngineTests' started at 2027-01-02 11:55:25.337.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testAnnualStageResetsButSpeciesUnlockIsLifetime]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testAnnualStageResetsButSpeciesUnlockIsLifetime]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testBackfillCountsDayButDoesNotGrantFruit]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testBackfillCountsDayButDoesNotGrantFruit]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testCrossYearBackfillBelongsToPreviousRecordYear]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testCrossYearBackfillBelongsToPreviousRecordYear]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testDeleteRecomputesCountAndSoftDeletesEvents]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testDeleteRecomputesCountAndSoftDeletesEvents]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testEighthDayOutsideBackfillWindowIsRejected]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testEighthDayOutsideBackfillWindowIsRejected]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testEmptyWishIsRejected]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testEmptyWishIsRejected]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testFutureDateIsRejected]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testFutureDateIsRejected]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testSameDayEditDoesNotIncreaseCountAndKeepsFruit]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testSameDayEditDoesNotIncreaseCountAndKeepsFruit]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.RecordEngineTests testTimelineEventDoesNotCreateAnotherRecordDay]' started.
+Test Case '-[WishgroveCoreTests.RecordEngineTests testTimelineEventDoesNotCreateAnotherRecordDay]' passed (0.000 seconds).
+Test Suite 'RecordEngineTests' passed at 2027-01-02 11:55:25.341.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'SettingsAndEntitlementTests' started at 2027-01-02 11:55:25.341.
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testDefaultValuesMatchR06]' started.
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testDefaultValuesMatchR06]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testEntitlementCachesRefreshAfterSpeciesChange]' started.
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testEntitlementCachesRefreshAfterSpeciesChange]' passed (0.002 seconds).
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testLegacyFlatJSONMigratesIntoNestedModels]' started.
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testLegacyFlatJSONMigratesIntoNestedModels]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testNestedSettingsRoundTrip]' started.
+Test Case '-[WishgroveCoreTests.SettingsAndEntitlementTests testNestedSettingsRoundTrip]' passed (0.000 seconds).
+Test Suite 'SettingsAndEntitlementTests' passed at 2027-01-02 11:55:25.344.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'SpeciesTests' started at 2027-01-02 11:55:25.344.
+Test Case '-[WishgroveCoreTests.SpeciesTests testAlreadySelectedSpeciesStaysSelectableAfterDeletion]' started.
+Test Case '-[WishgroveCoreTests.SpeciesTests testAlreadySelectedSpeciesStaysSelectableAfterDeletion]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.SpeciesTests testChangingSpeciesKeepsStageLeavesAndHistory]' started.
+Test Case '-[WishgroveCoreTests.SpeciesTests testChangingSpeciesKeepsStageLeavesAndHistory]' passed (0.003 seconds).
+Test Case '-[WishgroveCoreTests.SpeciesTests testDefaultSpeciesIsOakAndUnknownIDFallsBackToOak]' started.
+Test Case '-[WishgroveCoreTests.SpeciesTests testDefaultSpeciesIsOakAndUnknownIDFallsBackToOak]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.SpeciesTests testSelectLockedSpeciesThrows]' started.
+Test Case '-[WishgroveCoreTests.SpeciesTests testSelectLockedSpeciesThrows]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.SpeciesTests testSelectUnlockedSpeciesPersistsInDocument]' started.
+Test Case '-[WishgroveCoreTests.SpeciesTests testSelectUnlockedSpeciesPersistsInDocument]' passed (0.003 seconds).
+Test Case '-[WishgroveCoreTests.SpeciesTests testUnlockThresholds]' started.
+Test Case '-[WishgroveCoreTests.SpeciesTests testUnlockThresholds]' passed (0.000 seconds).
+Test Suite 'SpeciesTests' passed at 2027-01-02 11:55:25.352.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.008 (0.008) seconds
+Test Suite 'WishDayCalendarTests' started at 2027-01-02 11:55:25.352.
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBackfillRangeCrossesRecordYear]' started.
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBackfillRangeCrossesRecordYear]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBackfillWindowIncludesSeventhLogicalDayOnly]' started.
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBackfillWindowIncludesSeventhLogicalDayOnly]' passed (0.001 seconds).
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBeforeFourAMStillUsesPreviousLogicalDayRange]' started.
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBeforeFourAMStillUsesPreviousLogicalDayRange]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBoundaryAt4AM]' started.
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testBoundaryAt4AM]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testLeapDayIsValidLogicalDate]' started.
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testLeapDayIsValidLogicalDate]' passed (0.000 seconds).
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testYearSwitchesAtJan1FourAM]' started.
+Test Case '-[WishgroveCoreTests.WishDayCalendarTests testYearSwitchesAtJan1FourAM]' passed (0.001 seconds).
+Test Suite 'WishDayCalendarTests' passed at 2027-01-02 11:55:25.356.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'WishgroveCorePackageTests.xctest' passed at 2027-01-02 11:55:25.356.
+	 Executed 67 tests, with 0 failures (0 unexpected) in 0.061 (0.065) seconds
+Test Suite 'All tests' passed at 2027-01-02 11:55:25.356.
+	 Executed 67 tests, with 0 failures (0 unexpected) in 0.061 (0.066) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.
