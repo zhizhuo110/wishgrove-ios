@@ -218,7 +218,8 @@ struct HomeView: View {
             assetName: model.stage.bareAssetName(for: model.species),
             slots: LeafSlotTable.points(for: model.species.rawValue),
             leaves: model.currentYearSlots,
-            recommendedSlot: model.todayEntry == nil ? model.recommendedSlot : nil
+            recommendedSlot: model.todayEntry == nil ? model.recommendedSlot : nil,
+            onTapLeaf: { id in openDetail(id) }
         )
         .frame(maxWidth: .infinity)
         .frame(height: 350)

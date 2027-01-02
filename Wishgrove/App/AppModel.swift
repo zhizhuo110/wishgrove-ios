@@ -391,7 +391,9 @@ final class AppModel: ObservableObject {
     struct HangingLeaf: Identifiable {
         let id: UUID
         let slot: Int
+        let logicalDate: String
         let isToday: Bool
+        let isBackfilled: Bool
     }
 
     var currentYearSlots: [HangingLeaf] {
@@ -400,7 +402,13 @@ final class AppModel: ObservableObject {
             .filter { $0.recordYear == year && $0.deletedAt == nil }
             .compactMap { entry in
                 guard let slot = entry.slotIndex else { return nil }
-                return HangingLeaf(id: entry.id, slot: slot, isToday: entry.logicalDate == todayKey)
+                return HangingLeaf(
+                    id: entry.id,
+                    slot: slot,
+                    logicalDate: entry.logicalDate,
+                    isToday: entry.logicalDate == todayKey,
+                    isBackfilled: entry.isBackfilled
+                )
             }
             .sorted { $0.slot < $1.slot }
     }

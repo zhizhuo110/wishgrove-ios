@@ -9,6 +9,7 @@ struct TreeLayerView: View {
     let slots: [CGPoint]
     let leaves: [AppModel.HangingLeaf]
     let recommendedSlot: Int?
+    var onTapLeaf: ((UUID) -> Void)?
 
     var body: some View {
         GeometryReader { geo in
@@ -47,14 +48,38 @@ struct TreeLayerView: View {
     private func leafMark(leaf: AppModel.HangingLeaf, fitted: CGRect) -> some View {
         if let center = point(leaf.slot, in: fitted) {
             let size = leafSize(in: fitted) * (leaf.isToday ? 1.35 : 1)
-            Image("oak-leaf")
-                .resizable()
-                .scaledToFit()
-                .frame(width: size, height: size)
-                .rotationEffect(.degrees(Self.rotation(for: leaf.slot)))
-                .opacity(leaf.isToday ? 1 : 0.94)
-                .position(center)
+            // 美术叶片只有约 8–14pt，点击热区扩到至少 28pt，避免点不中。
+            let hitSize = max(28, size + 14)
+
+            Button {
+                onTapLeaf?(leaf.id)
+            } label: {
+                Image("oak-leaf")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: size, height: size)
+                    .rotationEffect(.degrees(Self.rotation(for: leaf.slot)))
+                    .saturation(leaf.isBackfilled ? 0.88 : 1)
+                    .opacity(leaf.isToday ? 1 : 0.94)
+                    .frame(width: hitSize, height: hitSize)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .position(center)
+            .accessibilityLabel(leafAccessibilityLabel(leaf))
+            .accessibilityHint("Opens this leaf")
         }
+    }
+
+    private func leafAccessibilityLabel(_ leaf: AppModel.HangingLeaf) -> String {
+        if leaf.isToday { return "Today's leaf" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "MMMM d"
+        if let date = WishDayCalendar.noonDate(from: leaf.logicalDate, calendar: .current) {
+            return formatter.string(from: date) + (leaf.isBackfilled ? ", written later" : "")
+        }
+        return leaf.isBackfilled ? "Leaf written later" : "Leaf"
     }
 
     @ViewBuilder
