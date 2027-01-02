@@ -1,5 +1,46 @@
 import Foundation
 import SwiftUI
+import UserNotifications
+
+/// F22：W2 四个提醒选项及其默认时间。`It varies` 不创建每日重复通知。
+enum ReminderChoice: String, CaseIterable, Identifiable {
+    case morning
+    case endOfDay
+    case beforeSleep
+    case varies
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .morning: return "In the morning"
+        case .endOfDay: return "At the end of the day"
+        case .beforeSleep: return "Before sleep"
+        case .varies: return "It varies"
+        }
+    }
+
+    var time: ReminderTime? {
+        switch self {
+        case .morning: return ReminderTime(hour: 8, minute: 0)
+        case .endOfDay: return ReminderTime(hour: 21, minute: 30)
+        case .beforeSleep: return ReminderTime(hour: 22, minute: 30)
+        case .varies: return nil
+        }
+    }
+
+    var timeText: String? {
+        guard let time else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "h:mm a"
+        var components = DateComponents()
+        components.hour = time.hour
+        components.minute = time.minute
+        guard let date = Calendar.current.date(from: components) else { return nil }
+        return formatter.string(from: date)
+    }
+}
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -43,7 +84,134 @@ final class AppModel: ObservableObject {
     }
 
     func isSpeciesUnlocked(_ species: Species) -> Bool {
-        species == self.species || species.isUnlocked(lifetimeRecordedDays: lifetimeDays)
+        RecordEngine.isSpeciesUnlocked(species, in: state)
+    }
+
+    // MARK: - Onboarding (W1–W3)
+
+    var hasCompletedOnboarding: Bool {
+        state.appSettings.hasCompletedOnboarding
+    }
+
+    /// W1 选树：首启豁免未消耗时走一次性 API；异常（如旧档已消耗）回退常规校验。
+    @discardableResult
+    func chooseOnboardingSpecies(_ species: Species) -> Bool {
+        do {
+            if !state.speciesEntitlement.firstRunExemptionUsed {
+                try RecordEngine.selectInitialSpecies(species, in: &state)
+            } else {
+                try RecordEngine.selectSpecies(species, in: &state)
+            }
+            try store.save(state)
+            speciesErrorMessage = nil
+            return true
+        } catch {
+            speciesErrorMessage = Self.userFacingMessage(for: error)
+            print("Wishgrove onboarding species failed: \(error)")
+            return false
+        }
+    }
+
+    /// W2：保存选项；非 `It varies` 时请求一次系统通知权限并按默认时间排每日提醒。
+    /// 拒绝权限不阻断进入 W3（U04），仅把通知开关落为 false。
+    func enableReminder(_ choice: ReminderChoice) async {
+        state.appSettings.reminderOption = choice.rawValue
+        state.appSettings.reminderTime = choice.time
+
+        guard choice != .varies, let time = choice.time else {
+            state.appSettings.notificationEnabled = false
+            persistState()
+            return
+        }
+
+        do {
+            let granted = try await UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .sound])
+            state.appSettings.notificationEnabled = granted
+            if granted {
+                Self.scheduleDailyReminder(at: time)
+            } else {
+                UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            }
+        } catch {
+            state.appSettings.notificationEnabled = false
+            print("Wishgrove notification authorization failed: \(error)")
+        }
+        persistState()
+    }
+
+    /// W2 `Not now`：不请求权限、不排通知，直接进入 W3。
+    func skipReminder() {
+        state.appSettings.notificationEnabled = false
+        persistState()
+    }
+
+    func completeOnboarding() {
+        state.appSettings.hasCompletedOnboarding = true
+        persistState()
+    }
+
+    /// W3 进入时恢复当日草稿（R11）；已有记录则以记录正文为准。
+    func todayDraftText() -> String {
+        if let existing = todayEntry { return existing.wishText }
+        return RecordEngine.draft(for: todayKey, in: state)?.text ?? ""
+    }
+
+    func todayDraftMood() -> String {
+        todayEntry?.moodPrimary
+            ?? RecordEngine.draft(for: todayKey, in: state)?.moodPrimary
+            ?? "Okay"
+    }
+
+    /// W3 输入过程中暂存草稿；空白时引擎自动删除草稿。
+    func saveTodayDraft(text: String, mood: String) {
+        guard todayEntry == nil else { return }
+        RecordEngine.saveDraft(
+            logicalDate: todayKey,
+            text: text,
+            moodPrimary: mood,
+            now: Date(),
+            state: &state
+        )
+        persistState()
+    }
+
+    @discardableResult
+    func saveFirstWish(_ text: String, mood: String) -> Bool {
+        saveTodayWish(text, moodPrimary: mood)
+    }
+
+    private func persistState() {
+        do {
+            try store.save(state)
+        } catch {
+            saveErrorMessage = "Couldn't save on this device. Please try again."
+            print("Wishgrove persist failed: \(error)")
+        }
+    }
+
+    private static func scheduleDailyReminder(at time: ReminderTime) {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+
+        let content = UNMutableNotificationContent()
+        content.title = "Wishgrove"
+        content.body = "A quiet moment to hang today's leaf."
+
+        var components = DateComponents()
+        components.hour = time.hour
+        components.minute = time.minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        let request = UNNotificationRequest(
+            identifier: "wishgrove.dailyReminder",
+            content: content,
+            trigger: trigger
+        )
+        center.add(request) { error in
+            if let error {
+                print("Wishgrove schedule reminder failed: \(error)")
+            }
+        }
     }
 
     var todayKey: String {
@@ -183,12 +351,12 @@ final class AppModel: ObservableObject {
     }
 
     @discardableResult
-    func saveTodayWish(_ text: String) -> Bool {
+    func saveTodayWish(_ text: String, moodPrimary: String? = nil) -> Bool {
         let existing = todayEntry
         do {
             _ = try RecordEngine.saveWish(
                 text: text,
-                moodPrimary: existing?.moodPrimary,
+                moodPrimary: moodPrimary ?? existing?.moodPrimary,
                 moodSecondary: existing?.moodSecondary,
                 promptID: existing?.promptID,
                 now: Date(),

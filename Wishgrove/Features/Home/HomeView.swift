@@ -68,6 +68,13 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
         }
+        .overlay {
+            if !model.hasCompletedOnboarding {
+                OnboardingFlowView(model: model)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: model.hasCompletedOnboarding)
     }
 
     private var header: some View {
