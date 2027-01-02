@@ -37,8 +37,8 @@ struct OnboardingFlowView: View {
         }
         .onAppear {
             selectedSpecies = model.species
-            wishText = model.todayDraftText()
-            mood = model.todayDraftMood()
+            wishText = model.draftText(for: model.todayKey)
+            mood = model.draftMood(for: model.todayKey)
         }
     }
 
@@ -332,10 +332,10 @@ struct OnboardingFlowView: View {
             }
         }
         .onChange(of: wishText) { newValue in
-            model.saveTodayDraft(text: newValue, mood: mood)
+            model.saveDraft(text: newValue, mood: mood, for: model.todayKey)
         }
         .onChange(of: mood) { newValue in
-            model.saveTodayDraft(text: wishText, mood: newValue)
+            model.saveDraft(text: wishText, mood: newValue, for: model.todayKey)
         }
     }
 
@@ -381,7 +381,7 @@ struct OnboardingFlowView: View {
     }
 
     private func saveDraftAndFinish() {
-        model.saveTodayDraft(text: wishText, mood: mood)
+        model.saveDraft(text: wishText, mood: mood, for: model.todayKey)
         model.completeOnboarding()
     }
 

@@ -8,6 +8,7 @@ enum WGTheme {
     static let inkLight = Color(red: 0x14 / 255, green: 0x12 / 255, blue: 0x0F / 255)
     static let secondaryInkLight = Color(red: 0x4C / 255, green: 0x4F / 255, blue: 0x52 / 255)
     static let gold = Color(red: 0xC9 / 255, green: 0xA2 / 255, blue: 0x27 / 255)
+    static let leaf = Color(red: 0x8F / 255, green: 0xA8 / 255, blue: 0x51 / 255)
 
     // Pro paper themes. M1 exposes the default Sage canvas plus previews of the
     // two approved alternatives; the paywall decides whether they can be kept.

@@ -152,22 +152,22 @@ final class AppModel: ObservableObject {
     }
 
     /// W3 进入时恢复当日草稿（R11）；已有记录则以记录正文为准。
-    func todayDraftText() -> String {
-        if let existing = todayEntry { return existing.wishText }
-        return RecordEngine.draft(for: todayKey, in: state)?.text ?? ""
+    func draftText(for key: String) -> String {
+        if let existing = RecordEngine.activeEntry(on: key, in: state) { return existing.wishText }
+        return RecordEngine.draft(for: key, in: state)?.text ?? ""
     }
 
-    func todayDraftMood() -> String {
-        todayEntry?.moodPrimary
-            ?? RecordEngine.draft(for: todayKey, in: state)?.moodPrimary
+    func draftMood(for key: String) -> String {
+        RecordEngine.activeEntry(on: key, in: state)?.moodPrimary
+            ?? RecordEngine.draft(for: key, in: state)?.moodPrimary
             ?? "Okay"
     }
 
-    /// W3 输入过程中暂存草稿；空白时引擎自动删除草稿。
-    func saveTodayDraft(text: String, mood: String) {
-        guard todayEntry == nil else { return }
+    /// 输入过程中暂存草稿；已有正式记录的日期不写草稿，避免取消编辑时制造覆盖副本。
+    func saveDraft(text: String, mood: String, for key: String) {
+        guard RecordEngine.activeEntry(on: key, in: state) == nil else { return }
         RecordEngine.saveDraft(
-            logicalDate: todayKey,
+            logicalDate: key,
             text: text,
             moodPrimary: mood,
             now: Date(),
@@ -178,7 +178,33 @@ final class AppModel: ObservableObject {
 
     @discardableResult
     func saveFirstWish(_ text: String, mood: String) -> Bool {
-        saveTodayWish(text, moodPrimary: mood)
+        saveWish(text, moodPrimary: mood)
+    }
+
+    // MARK: - Calendar strip / backfill
+
+    /// 当前记录年的全部逻辑日键（平年 365、闰年 366），按时间顺序。
+    var yearDayKeys: [String] {
+        let year = currentYear
+        let total = WishDayCalendar.daysInRecordYear(year, calendar: calendar)
+        var components = DateComponents(year: year, month: 1, day: 1)
+        guard let janFirst = calendar.date(from: components) else { return [] }
+        return (0..<total).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: janFirst) else { return nil }
+            return WishDayCalendar.dayKey(for: day, calendar: calendar)
+        }
+    }
+
+    func entry(on key: String) -> WishEntry? {
+        RecordEngine.activeEntry(on: key, in: state)
+    }
+
+    func canBackfill(key: String) -> Bool {
+        WishDayCalendar.canBackfill(dayKey: key, now: Date(), calendar: calendar)
+    }
+
+    func isFutureDay(key: String) -> Bool {
+        WishDayCalendar.isFutureLogicalDay(key, now: Date(), calendar: calendar)
     }
 
     private func persistState() {
@@ -351,18 +377,21 @@ final class AppModel: ObservableObject {
     }
 
     @discardableResult
-    func saveTodayWish(
+    func saveWish(
         _ text: String,
         moodPrimary: String? = nil,
-        completionMode: CompletionMode? = nil
+        completionMode: CompletionMode? = nil,
+        logicalDate: String? = nil
     ) -> Bool {
-        let existing = todayEntry
+        let targetKey = logicalDate ?? todayKey
+        let existing = RecordEngine.activeEntry(on: targetKey, in: state)
         do {
             _ = try RecordEngine.saveWish(
                 text: text,
                 moodPrimary: moodPrimary ?? existing?.moodPrimary,
                 moodSecondary: existing?.moodSecondary,
                 promptID: existing?.promptID,
+                logicalDate: logicalDate,
                 completionMode: completionMode ?? existing?.completionMode,
                 now: Date(),
                 calendar: calendar,

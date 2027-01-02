@@ -1,13 +1,20 @@
 import SwiftUI
 
+/// 写叶/补记目标逻辑日。
+struct EditorTarget: Identifiable, Equatable {
+    let key: String
+    var id: String { key }
+}
+
 struct HomeView: View {
     @StateObject private var model = AppModel()
-    @State private var isEditorPresented = false
+    @State private var editorTarget: EditorTarget?
     @State private var isPaperPresented = false
     @State private var isSpeciesPresented = false
     @State private var isSettingsOpen = false
     @State private var isPaywallPresented = false
-    @State private var isDetailPresented = false
+    @State private var detailEntryID: UUID?
+    @State private var isStripPresented = false
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -47,8 +54,8 @@ struct HomeView: View {
             }
         }
         .animation(.easeOut(duration: 0.22), value: isSettingsOpen)
-        .sheet(isPresented: $isEditorPresented) {
-            WishEditorSheet(model: model)
+        .sheet(item: $editorTarget) { target in
+            WishEditorSheet(model: model, targetKey: target.key)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.hidden)
         }
@@ -69,16 +76,23 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
         }
-        .sheet(isPresented: $isDetailPresented) {
-            if let entryID = model.todayEntry?.id {
-                LeafDetailSheet(
-                    model: model,
-                    entryID: entryID,
-                    onEdit: { openEditorFromDetail() }
-                )
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.hidden)
-            }
+        .sheet(item: $detailEntryID) { entryID in
+            LeafDetailSheet(
+                model: model,
+                entryID: entryID,
+                onEdit: { logicalDate in openEditor(for: logicalDate) }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.hidden)
+        }
+        .sheet(isPresented: $isStripPresented) {
+            YearStripSheet(
+                model: model,
+                onOpenEntry: { id in openDetail(id) },
+                onBackfill: { key in openEditor(for: key) }
+            )
+            .presentationDetents([.height(320)])
+            .presentationDragIndicator(.hidden)
         }
         .overlay {
             if !model.hasCompletedOnboarding {
@@ -157,9 +171,16 @@ struct HomeView: View {
         }
     }
 
-    private func openEditorFromDetail() {
+    /// 从详情/折叠条关闭后再弹编辑器，避免同一 runloop 内 sheet 切换冲突。
+    private func openEditor(for key: String) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-            isEditorPresented = true
+            editorTarget = EditorTarget(key: key)
+        }
+    }
+
+    private func openDetail(_ entryID: UUID) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            detailEntryID = entryID
         }
     }
 
@@ -171,7 +192,7 @@ struct HomeView: View {
             recommendedSlot: model.todayEntry == nil ? model.recommendedSlot : nil
         )
         .frame(maxWidth: .infinity)
-        .frame(height: 400)
+        .frame(height: 350)
         .padding(.horizontal, 26)
     }
 
@@ -179,21 +200,21 @@ struct HomeView: View {
         VStack(spacing: 9) {
             if model.todayEntry == nil {
                 Button {
-                    isEditorPresented = true
+                    editorTarget = EditorTarget(key: model.todayKey)
                 } label: {
                     Text("Write today's leaf")
                 }
                 .buttonStyle(WGPrimaryButtonStyle())
             } else {
                 Button {
-                    isDetailPresented = true
+                    detailEntryID = model.todayEntry?.id
                 } label: {
                     Text("See today's leaf")
                 }
                 .buttonStyle(WGPrimaryButtonStyle())
 
                 Button {
-                    isEditorPresented = true
+                    editorTarget = EditorTarget(key: model.todayKey)
                 } label: {
                     Text("Edit")
                 }
@@ -206,7 +227,53 @@ struct HomeView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
                 .truncationMode(.tail)
+
+            yearStripBar
+                .padding(.top, 4)
         }
+    }
+
+    /// U07：收起态一条窄纸，显示年度天数、已填数与细进度。
+    private var yearStripBar: some View {
+        let total = max(model.yearDayKeys.count, 1)
+        let filled = model.recordedDays
+        let fraction = min(1, CGFloat(filled) / CGFloat(total))
+
+        return Button {
+            isStripPresented = true
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("\(total) days this year · \(filled) filled")
+                        .font(WGTheme.body(11))
+                        .foregroundStyle(WGTheme.secondaryInkLight)
+                    Spacer()
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(WGTheme.secondaryInkLight)
+                }
+
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(WGTheme.inkLight.opacity(0.12))
+                        Capsule()
+                            .fill(WGTheme.leaf)
+                            .frame(width: max(4, geo.size.width * fraction))
+                    }
+                }
+                .frame(height: 4)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(WGTheme.cardLight.opacity(0.8))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(WGTheme.inkLight.opacity(0.5), lineWidth: 1.4)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open the \(total)-day strip, \(filled) filled")
     }
 
     /// U06/R18：空态固定提示；已写显示愿望首句，异常空正文才用兜底句。

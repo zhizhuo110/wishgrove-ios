@@ -4,19 +4,28 @@ struct WishEditorSheet: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
+    /// 正在写入的逻辑日；nil 表示今天。历史日为补记（R02/F08）。
+    let targetKey: String
+
     @State private var draft: String
     @State private var mood: String
     @State private var waitForLater: Bool
     @FocusState private var isTextFocused: Bool
 
-    private var isEditingExisting: Bool { model.todayEntry != nil }
+    private var existingEntry: WishEntry? { model.entry(on: targetKey) }
+    private var isEditingExisting: Bool { existingEntry != nil }
+    private var isBackfill: Bool {
+        targetKey != model.todayKey || (existingEntry?.isBackfilled ?? false)
+    }
 
-    init(model: AppModel) {
+    init(model: AppModel, targetKey: String? = nil) {
         self.model = model
-        _draft = State(initialValue: model.todayDraftText())
-        _mood = State(initialValue: model.todayDraftMood())
+        let key = targetKey ?? model.todayKey
+        self.targetKey = key
+        _draft = State(initialValue: model.draftText(for: key))
+        _mood = State(initialValue: model.draftMood(for: key))
         _waitForLater = State(
-            initialValue: model.todayEntry?.completionMode == .waitForLater
+            initialValue: model.entry(on: key)?.completionMode == .waitForLater
         )
     }
 
@@ -28,7 +37,7 @@ struct WishEditorSheet: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 14)
 
-            Text("Today's wish")
+            Text(isBackfill ? "A later leaf" : "Today's wish")
                 .font(WGTheme.title(24))
                 .foregroundStyle(WGTheme.inkLight)
 
@@ -43,8 +52,16 @@ struct WishEditorSheet: View {
             MoodPickerRow(mood: $mood)
                 .padding(.top, 16)
 
-            completionToggle
-                .padding(.top, 14)
+            if isBackfill {
+                // F08：补记可写叶，但不参与 Done/成真。
+                Text("Written later · backfilled leaves don't grow fruit.")
+                    .font(WGTheme.body(12))
+                    .foregroundStyle(WGTheme.secondaryInkLight)
+                    .padding(.top, 14)
+            } else {
+                completionToggle
+                    .padding(.top, 14)
+            }
 
             if let errorMessage = model.saveErrorMessage {
                 Text(errorMessage)
@@ -75,13 +92,12 @@ struct WishEditorSheet: View {
             }
         }
         .onChange(of: draft) { newValue in
-            // 仅新记录写草稿；编辑已有记录时取消即放弃本次修改，不制造覆盖草稿。
             guard !isEditingExisting else { return }
-            model.saveTodayDraft(text: newValue, mood: mood)
+            model.saveDraft(text: newValue, mood: mood, for: targetKey)
         }
         .onChange(of: mood) { newValue in
             guard !isEditingExisting else { return }
-            model.saveTodayDraft(text: draft, mood: newValue)
+            model.saveDraft(text: draft, mood: newValue, for: targetKey)
         }
     }
 
@@ -111,7 +127,7 @@ struct WishEditorSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 if draft.isEmpty {
-                    Text("What do you want to remember about today?")
+                    Text("What do you want to remember about this day?")
                         .font(WGTheme.body(15))
                         .foregroundStyle(WGTheme.inkLight.opacity(0.32))
                         .padding(.top, 10)
@@ -138,10 +154,13 @@ struct WishEditorSheet: View {
     }
 
     private var dateText: String {
+        guard let date = WishDayCalendar.noonDate(from: targetKey, calendar: Calendar.current) else {
+            return targetKey
+        }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US")
         formatter.dateFormat = "MMMM d · EEEE"
-        return formatter.string(from: model.todayDate)
+        return formatter.string(from: date)
     }
 
     private func save() {
@@ -150,8 +169,14 @@ struct WishEditorSheet: View {
             return
         }
 
-        let mode: CompletionMode = waitForLater ? .waitForLater : .doneAvailable
-        if model.saveTodayWish(trimmedDraft, moodPrimary: mood, completionMode: mode) {
+        let mode: CompletionMode = isBackfill ? .doneAvailable
+            : (waitForLater ? .waitForLater : .doneAvailable)
+        if model.saveWish(
+            trimmedDraft,
+            moodPrimary: mood,
+            completionMode: mode,
+            logicalDate: targetKey
+        ) {
             dismiss()
         }
     }

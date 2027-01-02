@@ -5,7 +5,7 @@ import SwiftUI
 struct LeafDetailSheet: View {
     @ObservedObject var model: AppModel
     let entryID: UUID
-    var onEdit: () -> Void
+    var onEdit: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
     private var entry: WishEntry? {
@@ -73,7 +73,7 @@ struct LeafDetailSheet: View {
 
             Button {
                 dismiss()
-                onEdit()
+                onEdit(entry.logicalDate)
             } label: {
                 Text("Edit")
             }
