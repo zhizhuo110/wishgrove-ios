@@ -229,6 +229,8 @@ final class AppModel: ObservableObject {
             return "A leaf is already there. Pick an empty spot."
         case .slotChangeLimitReached:
             return "This leaf has already been moved once."
+        case .fruitTransitionInvalid:
+            return "This fruit can't be changed after it's set."
         }
     }
 }
