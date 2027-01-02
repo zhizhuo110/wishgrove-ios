@@ -11,6 +11,7 @@ public enum RecordError: Error, Equatable {
     case slotOutOfRange
     case slotOccupied
     case slotChangeLimitReached
+    case fruitTransitionInvalid
 }
 
 /// 所有计数、写入、补记、删除、果状态和时间轴事件的唯一领域入口。
@@ -107,6 +108,7 @@ public enum RecordEngine {
         moodSecondary: String? = nil,
         promptID: String? = nil,
         logicalDate requestedDate: String? = nil,
+        completionMode: CompletionMode? = nil,
         now: Date = Date(),
         calendar: Calendar = .current,
         state: inout WishGroveState
@@ -138,8 +140,12 @@ public enum RecordEngine {
             entry.moodPrimary = moodPrimary
             entry.moodSecondary = moodSecondary
             entry.promptID = promptID ?? entry.promptID
+            if let completionMode {
+                entry.completionMode = completionMode
+            }
             entry.updatedAt = now
             state.entries[index] = entry
+            state.drafts[targetKey] = nil
             return entry
         }
 
@@ -156,12 +162,54 @@ public enum RecordEngine {
             isBackfilled: !isSameDay,
             backfilledAt: isSameDay ? nil : now,
             fruitState: .none,
-            slotIndex: nil
+            slotIndex: nil,
+            completionMode: completionMode ?? .doneAvailable
         )
         var newEntry = entry
         newEntry.slotIndex = firstFreeSlot(recordYear: recordYear, in: state)
         state.entries.append(newEntry)
+        state.drafts[targetKey] = nil
         return newEntry
+    }
+
+    // MARK: - Drafts
+
+    /// 读取某个逻辑日的草稿。
+    public static func draft(for logicalDate: String, in state: WishGroveState) -> WishDraft? {
+        state.drafts[logicalDate]
+    }
+
+    /// 保存草稿（H3：写一半退出/崩溃后可恢复）。内容与心情全空时等价于删除草稿。
+    @discardableResult
+    public static func saveDraft(
+        logicalDate: String,
+        text: String,
+        moodPrimary: String? = nil,
+        moodSecondary: String? = nil,
+        promptID: String? = nil,
+        now: Date = Date(),
+        state: inout WishGroveState
+    ) -> WishDraft? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty || moodPrimary != nil || moodSecondary != nil || promptID != nil else {
+            state.drafts[logicalDate] = nil
+            return nil
+        }
+        let draft = WishDraft(
+            logicalDate: logicalDate,
+            text: text,
+            moodPrimary: moodPrimary,
+            moodSecondary: moodSecondary,
+            promptID: promptID,
+            updatedAt: now
+        )
+        state.drafts[logicalDate] = draft
+        return draft
+    }
+
+    /// 用户主动放弃草稿时清除。
+    public static func clearDraft(logicalDate: String, state: inout WishGroveState) {
+        state.drafts[logicalDate] = nil
     }
 
     // MARK: - Leaf slots
@@ -262,6 +310,21 @@ public enum RecordEngine {
         }
         guard !state.entries[index].isBackfilled else {
             throw RecordError.backfilledEntriesDoNotGrantFruit
+        }
+
+        // R05 状态机：none→light、none/light→solid；solid 不可回退；同态重复设置幂等。
+        let current = state.entries[index].fruitState
+        let transitionAllowed: Bool
+        switch (current, fruit) {
+        case let (old, new) where old == new:
+            transitionAllowed = true
+        case (.none, .light), (.none, .solid), (.light, .solid):
+            transitionAllowed = true
+        default:
+            transitionAllowed = false
+        }
+        guard transitionAllowed else {
+            throw RecordError.fruitTransitionInvalid
         }
 
         state.entries[index].fruitState = fruit

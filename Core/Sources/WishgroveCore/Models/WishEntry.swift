@@ -36,6 +36,9 @@ public struct WishEntry: Identifiable, Codable, Equatable, Sendable {
     /// 用户手动改过几次叶位。
     public var slotChanges: Int
 
+    /// R11：完成操作模式；旧文档缺键时为 `.doneAvailable`。
+    public var completionMode: CompletionMode
+
     public init(
         id: UUID = UUID(),
         logicalDate: String,
@@ -53,7 +56,8 @@ public struct WishEntry: Identifiable, Codable, Equatable, Sendable {
         fruitUpdatedAt: Date? = nil,
         deletedAt: Date? = nil,
         slotIndex: Int? = nil,
-        slotChanges: Int = 0
+        slotChanges: Int = 0,
+        completionMode: CompletionMode = .doneAvailable
     ) {
         self.id = id
         self.logicalDate = logicalDate
@@ -72,6 +76,7 @@ public struct WishEntry: Identifiable, Codable, Equatable, Sendable {
         self.deletedAt = deletedAt
         self.slotIndex = slotIndex
         self.slotChanges = slotChanges
+        self.completionMode = completionMode
     }
 }
 
@@ -80,7 +85,7 @@ extension WishEntry {
     private enum LegacyKeys: String, CodingKey {
         case id, logicalDate, recordYear, createdAt, updatedAt, wishText
         case moodPrimary, moodSecondary, promptID, source, isBackfilled, backfilledAt
-        case fruitState, fruitUpdatedAt, deletedAt, slotIndex, slotChanges
+        case fruitState, fruitUpdatedAt, deletedAt, slotIndex, slotChanges, completionMode
     }
 
     public init(from decoder: Decoder) throws {
@@ -102,7 +107,8 @@ extension WishEntry {
             fruitUpdatedAt: try c.decodeIfPresent(Date.self, forKey: .fruitUpdatedAt),
             deletedAt: try c.decodeIfPresent(Date.self, forKey: .deletedAt),
             slotIndex: try c.decodeIfPresent(Int.self, forKey: .slotIndex),
-            slotChanges: try c.decodeIfPresent(Int.self, forKey: .slotChanges) ?? 0
+            slotChanges: try c.decodeIfPresent(Int.self, forKey: .slotChanges) ?? 0,
+            completionMode: try c.decodeIfPresent(CompletionMode.self, forKey: .completionMode) ?? .doneAvailable
         )
     }
 }
