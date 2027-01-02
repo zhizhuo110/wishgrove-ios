@@ -13,6 +13,9 @@ struct SettingsDrawer: View {
     @State private var showsDeleteAllConfirmation = false
     @State private var showsDeleteError = false
     @State private var isDeletingAll = false
+    @State private var exportURL: URL?
+    @State private var showsExportSheet = false
+    @State private var showsExportError = false
 
     var onClose: () -> Void
     var onOpenPaper: () -> Void
@@ -60,7 +63,8 @@ struct SettingsDrawer: View {
                     }
 
                     group(title: "Data") {
-                        soonRow("Backup & restore", value: nil)
+                        exportRow
+                        soonRow("Import backup", value: nil)
                         linkRow(
                             title: "Data & privacy",
                             value: "On device",
@@ -104,6 +108,20 @@ struct SettingsDrawer: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.hidden)
         }
+        .sheet(isPresented: $showsExportSheet) {
+            if let exportURL {
+                ActivityShareSheet(activityItems: [exportURL])
+                    .presentationDetents([.large])
+            }
+        }
+        .alert(
+            "Couldn't export your data",
+            isPresented: $showsExportError
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Please try again. Your records are still saved on this device.")
+        }
         .confirmationDialog(
             "Delete everything?",
             isPresented: $showsDeleteAllConfirmation,
@@ -123,6 +141,26 @@ struct SettingsDrawer: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.saveErrorMessage ?? "Your data is still on this device. Please try again.")
+        }
+    }
+
+    private var exportRow: some View {
+        Button {
+            prepareExport()
+        } label: {
+            rowBody(title: "Export my data", value: "JSON", isEnabled: true)
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) { hairline }
+        .accessibilityLabel("Export my data as JSON")
+    }
+
+    private func prepareExport() {
+        do {
+            exportURL = try model.makeExportFileURL()
+            showsExportSheet = true
+        } catch {
+            showsExportError = true
         }
     }
 

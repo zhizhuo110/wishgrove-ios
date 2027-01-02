@@ -31,8 +31,8 @@ struct PrivacyInfoSheet: View {
                     body: "Pro purchases are handled by the App Store. Wishgrove receives your purchase status, not your payment details."
                 )
                 privacyBlock(
-                    title: "Removing data",
-                    body: "Uninstalling Wishgrove removes the data stored on this device. Backup and restore options are coming in a later update."
+                    title: "Export and removal",
+                    body: "You can export a JSON copy from Settings. Uninstalling Wishgrove removes the data stored on this device; import/restore is coming in a later update."
                 )
             }
 

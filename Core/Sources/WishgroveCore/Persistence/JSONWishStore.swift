@@ -48,6 +48,21 @@ public final class JSONWishStore {
         try encoder.encode(state)
     }
 
+    /// F29：带 appID、格式版本和导出时间的完整 JSON 备份。
+    public func exportPackageData(
+        from state: WishGroveState,
+        exportedAt: Date = Date()
+    ) throws -> Data {
+        try encoder.encode(
+            WishGroveExportPackage(exportedAt: exportedAt, state: state)
+        )
+    }
+
+    /// 同时接受新版导出包和旧版直接导出的状态 JSON。
+    public func decodeImportableState(from data: Data) throws -> WishGroveState {
+        try decoder.decode(WishGroveExportPackage.self, from: data).state
+    }
+
     /// U10：删除本机全部状态文件。文件不存在视为已清空；其他删除错误抛出，由 UI 保留内存数据。
     public func deleteAllData() throws {
         do {

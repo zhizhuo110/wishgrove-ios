@@ -476,6 +476,24 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: - JSON export
+
+    /// 生成可通过系统分享面板保存的 JSON 备份文件。
+    func makeExportFileURL(now: Date = Date()) throws -> URL {
+        let data = try store.exportPackageData(from: state, exportedAt: now)
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        let filename = "wishgrove-backup-\(formatter.string(from: now)).json"
+
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(filename, isDirectory: false)
+        try data.write(to: url, options: [.atomic])
+        return url
+    }
+
     // MARK: - Paper theme
 
     var paperTheme: PaperTheme {
