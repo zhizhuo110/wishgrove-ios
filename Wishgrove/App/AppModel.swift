@@ -565,6 +565,21 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// U10：软删除单条叶、其果状态与时间轴事件；槽位由查询/分配逻辑自动释放。
+    @discardableResult
+    func deleteEntry(_ entryID: UUID) -> Bool {
+        do {
+            try RecordEngine.deleteEntry(id: entryID, state: &state)
+            try store.save(state)
+            saveErrorMessage = nil
+            return true
+        } catch {
+            saveErrorMessage = Self.userFacingMessage(for: error)
+            print("Wishgrove delete entry failed: \(error)")
+            return false
+        }
+    }
+
     private static func userFacingMessage(for error: Error) -> String {
         guard let recordError = error as? RecordError else {
             return "Couldn't save on this device. Please try again."

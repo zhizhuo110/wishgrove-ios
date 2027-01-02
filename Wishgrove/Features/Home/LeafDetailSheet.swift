@@ -8,6 +8,9 @@ struct LeafDetailSheet: View {
     var onEdit: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
+    @State private var showsDeleteConfirmation = false
+    @State private var isDeleting = false
+
     private var entry: WishEntry? {
         model.state.entries.first { $0.id == entryID && $0.deletedAt == nil }
     }
@@ -79,11 +82,45 @@ struct LeafDetailSheet: View {
             }
             .buttonStyle(WGSecondaryButtonStyle())
             .padding(.top, 10)
+
+            Button {
+                showsDeleteConfirmation = true
+            } label: {
+                Text("Delete this leaf")
+                    .font(WGTheme.body(12))
+                    .foregroundStyle(WGTheme.secondaryInkLight)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 34)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+            .disabled(isDeleting)
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 24)
         .background(WGTheme.cardLight.ignoresSafeArea())
+        .confirmationDialog(
+            "Delete this leaf?",
+            isPresented: $showsDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete leaf", role: .destructive) {
+                delete()
+            }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("This removes the wish, its fruit and related timeline notes from this device. The empty spot returns to the available leaf positions.")
+        }
+    }
+
+    private func delete() {
+        isDeleting = true
+        if model.deleteEntry(entryID) {
+            dismiss()
+        } else {
+            isDeleting = false
+        }
     }
 
     // MARK: - Fruit actions
