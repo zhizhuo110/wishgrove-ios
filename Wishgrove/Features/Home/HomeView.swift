@@ -6,6 +6,11 @@ struct EditorTarget: Identifiable, Equatable {
     var id: String { key }
 }
 
+struct DetailTarget: Identifiable, Equatable {
+    let entryID: UUID
+    var id: UUID { entryID }
+}
+
 struct HomeView: View {
     @StateObject private var model = AppModel()
     @State private var editorTarget: EditorTarget?
@@ -13,7 +18,7 @@ struct HomeView: View {
     @State private var isSpeciesPresented = false
     @State private var isSettingsOpen = false
     @State private var isPaywallPresented = false
-    @State private var detailEntryID: UUID?
+    @State private var detailTarget: DetailTarget?
     @State private var isStripPresented = false
 
     var body: some View {
@@ -76,7 +81,8 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
         }
-        .sheet(item: $detailEntryID) { entryID in
+        .sheet(item: $detailTarget) { target in
+            let entryID = target.entryID
             LeafDetailSheet(
                 model: model,
                 entryID: entryID,
@@ -180,7 +186,7 @@ struct HomeView: View {
 
     private func openDetail(_ entryID: UUID) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            detailEntryID = entryID
+            detailTarget = DetailTarget(entryID: entryID)
         }
     }
 
@@ -207,7 +213,8 @@ struct HomeView: View {
                 .buttonStyle(WGPrimaryButtonStyle())
             } else {
                 Button {
-                    detailEntryID = model.todayEntry?.id
+                    guard let id = model.todayEntry?.id else { return }
+                    detailTarget = DetailTarget(entryID: id)
                 } label: {
                     Text("See today's leaf")
                 }
